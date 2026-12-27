@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import {
@@ -74,33 +74,65 @@ export default function CaptureStudio({
   const [saveError, setSaveError] = useState<string | null>(null);
   const [progress, setProgress] = useState<string>("");
 
-  const startCamera = useCallback(async () => {
-    setCamError(null);
-    try {
-      streamRef.current?.getTracks().forEach((t) => t.stop());
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: facing, width: { ideal: 1080 }, height: { ideal: 1440 } },
-        audio: false,
-      });
-      streamRef.current = stream;
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream;
-        await videoRef.current.play().catch(() => {});
-      }
-    } catch (e) {
-      setCamError(
-        e instanceof Error ? e.message : "Camera unavailable. Grant permission.",
-      );
-    }
-  }, [facing]);
+  // Bumped by "Try again" and by returning to the page, to reopen the camera.
+  const [cameraAttempt, setCameraAttempt] = useState(0);
 
   useEffect(() => {
-    if (phase === "capturing") startCamera();
+    if (phase !== "capturing") return;
+    // The camera can finish opening after this effect has been torn down (a
+    // quick flip, or leaving the page). Without this check that late stream
+    // would replace the wanted one, or stay on with nothing showing it.
+    let cancelled = false;
+
+    async function startCamera() {
+      setCamError(null);
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: facing, width: { ideal: 1080 }, height: { ideal: 1440 } },
+          audio: false,
+        });
+        if (cancelled) {
+          stream.getTracks().forEach((t) => t.stop());
+          return;
+        }
+        streamRef.current = stream;
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream;
+          await videoRef.current.play().catch(() => {});
+        }
+      } catch (e) {
+        if (cancelled) return;
+        setCamError(
+          e instanceof Error ? e.message : "Camera unavailable. Grant permission.",
+        );
+      }
+    }
+
+    startCamera();
     return () => {
+      cancelled = true;
       streamRef.current?.getTracks().forEach((t) => t.stop());
+      streamRef.current = null;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [phase, facing]);
+  }, [phase, facing, cameraAttempt]);
+
+  // Phones can pause the preview or end the stream when the screen locks or
+  // the user switches apps, and neither comes back by itself.
+  useEffect(() => {
+    if (phase !== "capturing") return;
+    function onVisible() {
+      const stream = streamRef.current;
+      // No stream means it is still opening, or it failed and shows its error.
+      if (document.visibilityState !== "visible" || !stream) return;
+      if (stream.getVideoTracks().some((t) => t.readyState === "live")) {
+        videoRef.current?.play().catch(() => {});
+      } else {
+        setCameraAttempt((n) => n + 1);
+      }
+    }
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, [phase]);
 
   function shoot() {
     const video = videoRef.current;
@@ -233,7 +265,18 @@ export default function CaptureStudio({
           cleaner comparison.
         </div>
       )}
-      {camError && <div className="banner danger">{camError}</div>}
+      {camError && (
+        <div className="banner danger">
+          {camError}
+          <button
+            className="btn ghost"
+            style={{ marginTop: 10 }}
+            onClick={() => setCameraAttempt((n) => n + 1)}
+          >
+            Try again
+          </button>
+        </div>
+      )}
       {saveError && <div className="banner danger">{saveError}</div>}
 
       <div className="angle-tabs">
@@ -252,27 +295,28 @@ export default function CaptureStudio({
       </div>
 
       <div className="camera-stage">
+        {/* Stays mounted under a taken photo. Unmounting it dropped the live
+            stream, so the next angle opened blank until the camera was flipped. */}
+        <video
+          ref={videoRef}
+          playsInline
+          muted
+          style={{ transform: mirror ? "scaleX(-1)" : "none" }}
+        />
         {current ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={current.url} alt={`${angle} capture`} />
         ) : (
-          <>
-            <video
-              ref={videoRef}
-              playsInline
-              muted
-              style={{ transform: mirror ? "scaleX(-1)" : "none" }}
+          ghostVisible &&
+          ghosts[angle] && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              className="ghost-overlay"
+              src={ghosts[angle]}
+              alt="Previous session alignment guide"
+              style={{ opacity: 0.4, transform: mirror ? "scaleX(-1)" : "none" }}
             />
-            {ghostVisible && ghosts[angle] && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                className="ghost-overlay"
-                src={ghosts[angle]}
-                alt="Previous session alignment guide"
-                style={{ opacity: 0.4, transform: mirror ? "scaleX(-1)" : "none" }}
-              />
-            )}
-          </>
+          )
         )}
       </div>
 
