@@ -28,7 +28,8 @@ type Capture = {
 const CHECKLIST = [
   "Natural light — face a window",
   "No flash",
-  "Arm's length, phone at eye level",
+  "Phone at eye level. Step back if you can: at arm’s length your nose looks wider than it is",
+  "The same distance every week",
   "Neutral expression",
   "Post-shower, hair as you usually wear it",
 ];
@@ -385,8 +386,9 @@ export default function CaptureStudio({
       )}
 
       <p className="muted" style={{ marginTop: 14 }}>
-        The faint overlay is your last session. Line yourself up to it before
-        each shot — that's what keeps weeks comparable without any measurement.
+        {hasPrevSession
+          ? "The faint overlay is your last session. Match its size too, so you stand at the same distance every week. If that was at arm’s length, step back this time and keep the new distance: up close, your nose looks wider than it is."
+          : "Step back from the phone if you can, and remember where you stood. Next time a faint overlay of these photos helps you match it."}
       </p>
     </div>
   );

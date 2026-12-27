@@ -6,6 +6,7 @@ import LoadError from "@/components/LoadError";
 import CheckIn from "./CheckIn";
 import { addDays, dayIn, daysBetween, formatDay } from "@/lib/day";
 import { userTimeZone } from "@/lib/time-zone";
+import { DAYS_BETWEEN_PHOTOS, lastFullSession } from "@/lib/photo-week";
 import { tipFor } from "@/lib/tips";
 import { type Log, type StackItem } from "@/lib/types";
 
@@ -13,7 +14,7 @@ export const dynamic = "force-dynamic";
 
 function photosLine(days: number | null): string {
   if (days === null) return "Take your first photos";
-  if (days >= 7) return "Time for this week’s photos";
+  if (days >= DAYS_BETWEEN_PHOTOS) return "Time for this week’s photos";
   if (days <= 0) return "Last photos: today";
   return `Last photos: ${days === 1 ? "yesterday" : `${days} days ago`}`;
 }
@@ -34,12 +35,7 @@ async function TodayContent() {
       .select("id, product_name, schedule")
       .is("ended_at", null)
       .order("created_at", { ascending: true }),
-    supabase
-      .from("sessions")
-      .select("captured_at")
-      .order("captured_at", { ascending: false })
-      .limit(1)
-      .maybeSingle(),
+    lastFullSession(),
   ]);
 
   const logs = (week.data ?? []) as Log[];
@@ -56,7 +52,7 @@ async function TodayContent() {
   // would save it that way. Show the error on its own instead.
   const checkInError = week.error ?? stack.error ?? ticks.error;
   const tip = tipFor(today);
-  const captured = lastSession.data?.captured_at as string | undefined;
+  const captured = lastSession.session?.captured_at;
 
   return (
     <>

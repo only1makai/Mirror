@@ -41,14 +41,14 @@ export default async function YouPage() {
   const reading = latest.data as LatestReading | null;
   const facts = reading
     ? [
-        ["Face shape", [reading.face, reading.second_face]],
-        ["Hair type", [reading.hair]],
-        ["Skin type", [reading.skin]],
-      ].map(([label, values]) => ({
+        ["Face shape", [reading.face, reading.second_face], "Not sure"],
+        ["Hair type", [reading.hair], "Not set"],
+        ["Skin type", [reading.skin], "Not set"],
+      ].map(([label, values, empty]) => ({
         label: label as string,
         value: (values as Named[])
           .flatMap((v) => (v ? [v.display_name] : []))
-          .join(", some "),
+          .join(", some ") || (empty as string),
       }))
     : [];
 
@@ -66,7 +66,7 @@ export default async function YouPage() {
                 facts.map((f) => (
                   <div key={f.label} className="list-item">
                     <span className="muted">{f.label}</span>
-                    <span>{f.value || "Not set"}</span>
+                    <span>{f.value}</span>
                   </div>
                 ))
               ) : (

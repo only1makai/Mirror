@@ -61,6 +61,7 @@ mirror-prd.md                 Product spec (v0.1 + v1.1/v1.2 captured ideas). So
 supabase/migrations/          0001_init (core tables, RLS, bucket), 0002_reference (reference taxonomy + seed),
                               0003_readings (readings + two finding tables). Applied to production.
                               0004_skin_change (logs.skin_change). Owner applies it before the check-in is merged.
+                              0005_face_shape_not_sure (face shape may be null). Owner applies it before that PR is merged.
 scripts/                      Node scripts: run-migration, verify-*, seed-compare, inventory-0b, wipe-0b,
                               otp-diagnose, gen-icons. Several touch production. See "Never".
 src/middleware.ts             Session refresh. Uses a RELATIVE import on purpose (see Conventions).
@@ -82,6 +83,7 @@ src/lib/
                               suggest (model call), validate
   supabase/                   client, server, middleware helpers, timeout-fetch
   day.ts, time-zone.ts        Calendar days in the user's own time zone, never UTC
+  photo-week.ts               The weekly photo limit and the last complete session
   tips.ts                     The fixed, sourced tip list for Today
   photos.ts, types.ts, otp.ts
 ```
@@ -130,7 +132,8 @@ src/lib/
 | No scoring, anywhere, enforced in schema | The product thesis. Scoring norms don't generalize; adding a number rebuilds the thing Mirror replaces. |
 | Vision output is a suggestion, never an authoritative write | Photo-based face-shape classification tested unreliable on this project (see `0003_readings.sql`). The manual path is the trusted one. |
 | `face_shape_source` records model vs. manual | Keeps the suggestion/override split in the data, not just the UI. |
-| `face_shape_primary_id` is `NOT NULL` | A reading without a primary shape is incomplete; the form blocks submit on it. |
+| Face shape needs an answer, and "Not sure" is one | Stored as a null `face_shape_primary_id` with a null source (`0005`). A forced guess would be treated as fact by everything built on it. The form still blocks an unanswered question. |
+| Photos open once every 7 calendar days | Weekly change is the signal; more checking adds none. `DAYS_BETWEEN_PHOTOS` in `src/lib/photo-week.ts`, checked by the page and again on save. |
 | No `user_id` on child tables | Ownership can't drift from the parent session. |
 | Single-player only | Privacy. Multi-user would make privacy the hardest part of the build. |
 | Private bucket, signed URLs (5-minute TTL), no third-party analytics on photo routes | Face photos are among the most sensitive data a person can hand an app. |

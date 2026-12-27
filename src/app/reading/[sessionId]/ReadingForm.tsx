@@ -14,6 +14,10 @@ import {
 } from "@/lib/types";
 import { saveReading } from "./actions";
 
+// Lives only in this form. It is an answer, not a shape, so it never joins the
+// reference list the vision model picks from; it is saved as a null shape.
+const NOT_SURE = "not_sure";
+
 type ShapeChoice = { primary: string; secondary: string };
 
 function labelOf(options: RefOption[], id: string): string {
@@ -78,6 +82,7 @@ export default function ReadingForm({
 
   const [primary, setPrimary] = useState("");
   const [secondary, setSecondary] = useState("");
+  const notSure = primary === NOT_SURE;
   const [foreheadMm, setForeheadMm] = useState("");
   const [cheekboneMm, setCheekboneMm] = useState("");
   const [jawMm, setJawMm] = useState("");
@@ -106,7 +111,9 @@ export default function ReadingForm({
   const [saveError, setSaveError] = useState<string | null>(null);
 
   function applySuggestion(s: ReadingSuggestion) {
-    setPrimary(s.face_shape_primary_id ?? "");
+    // The model declining to name a shape is the same answer as the user's
+    // "not sure", so the form starts there instead of demanding a guess.
+    setPrimary(s.face_shape_primary_id ?? NOT_SURE);
     setSecondary(s.face_shape_secondary_id ?? "");
     setSuggestedShape({
       primary: s.face_shape_primary_id ?? "",
@@ -218,8 +225,9 @@ export default function ReadingForm({
     setSaveError(null);
     const res = await saveReading({
       sessionId,
-      face_shape_primary_id: primary === "" ? null : primary,
-      face_shape_secondary_id: secondary === "" ? null : secondary,
+      face_shape_not_sure: notSure,
+      face_shape_primary_id: primary === "" || notSure ? null : primary,
+      face_shape_secondary_id: secondary === "" || notSure ? null : secondary,
       face_shape_source: faceShapeSource(),
       face_shape_measurements: {
         forehead_width_mm: numOrNull(foreheadMm),
@@ -257,7 +265,8 @@ export default function ReadingForm({
   // what it holds. Without these lines a suggested condition could be saved
   // without the user ever having seen it.
   const shapeSummary = summarize([
-    secondary !== "" &&
+    !notSure &&
+      secondary !== "" &&
       secondary !== primary &&
       `Secondary: ${labelOf(vocab.faceShapes, secondary).toLowerCase()}`,
     jawAngle !== "" && `${jawAngle} jaw`,
@@ -291,8 +300,8 @@ export default function ReadingForm({
       <div className="container">
         <h1>Reading</h1>
         <div className="banner warn">
-          This session already has a reading. Capture a new session to record
-          another one.
+          These photos already have a reading. You can record another one with
+          your next weekly photos.
         </div>
         <button className="btn" onClick={() => router.push("/compare")}>
           Back to compare
@@ -336,7 +345,7 @@ export default function ReadingForm({
       <p className="muted">
         {status === "ready" && modelVersion
           ? "Filled in from your photos. Change anything that looks wrong, or open a section below for more. Nothing is recorded until you save."
-          : "Only face shape is needed. Everything else is optional."}
+          : "Only face shape is needed, and “Not sure” is a fine answer. Everything else is optional."}
       </p>
 
       <div className="card">
@@ -347,12 +356,15 @@ export default function ReadingForm({
             value={primary}
             onChange={(e) => setPrimary(e.target.value)}
           >
-            <option value="">Not set</option>
+            <option value="" disabled>
+              Choose one
+            </option>
             {vocab.faceShapes.map((o) => (
               <option key={o.id} value={o.id}>
                 {o.label}
               </option>
             ))}
+            <option value={NOT_SURE}>Not sure</option>
           </select>
         </div>
         <div className="field">
@@ -388,23 +400,25 @@ export default function ReadingForm({
       </div>
 
       <Fold title="Face shape details" summary={shapeSummary}>
-        <div className="field">
-          <label>Secondary (optional)</label>
-          <select
-            className="select"
-            value={secondary}
-            onChange={(e) => setSecondary(e.target.value)}
-          >
-            <option value="">None</option>
-            {vocab.faceShapes
-              .filter((o) => o.id !== primary)
-              .map((o) => (
-                <option key={o.id} value={o.id}>
-                  {o.label}
-                </option>
-              ))}
-          </select>
-        </div>
+        {!notSure && (
+          <div className="field">
+            <label>Secondary (optional)</label>
+            <select
+              className="select"
+              value={secondary}
+              onChange={(e) => setSecondary(e.target.value)}
+            >
+              <option value="">None</option>
+              {vocab.faceShapes
+                .filter((o) => o.id !== primary)
+                .map((o) => (
+                  <option key={o.id} value={o.id}>
+                    {o.label}
+                  </option>
+                ))}
+            </select>
+          </div>
+        )}
         <div className="field">
           <label>Jaw angle</label>
           <select
