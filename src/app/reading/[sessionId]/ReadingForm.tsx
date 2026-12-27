@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import {
   DIMORPHISM_CLASSIFICATIONS,
@@ -8,6 +8,7 @@ import {
   JAW_ANGLES,
   type DimorphismClassification,
   type ReadingSuggestion,
+  type RefOption,
   type SuggestResponse,
   type Vocabularies,
 } from "@/lib/types";
@@ -15,6 +16,41 @@ import { saveReading } from "./actions";
 
 type ShapeChoice = { primary: string; secondary: string };
 
+function labelOf(options: RefOption[], id: string): string {
+  return options.find((o) => o.id === id)?.label ?? id;
+}
+
+function summarize(parts: (string | false | undefined)[], empty = "Not set") {
+  const filled = parts.filter(Boolean).join(", ");
+  return filled === "" ? empty : filled[0].toUpperCase() + filled.slice(1);
+}
+
+function Fold({
+  title,
+  summary,
+  children,
+}: {
+  title: string;
+  summary: string;
+  children: ReactNode;
+}) {
+  return (
+    <details className="card fold">
+      <summary>
+        <span>
+          {title}
+          <span className="muted">{summary}</span>
+        </span>
+      </summary>
+      <div className="fold-body">{children}</div>
+    </details>
+  );
+}
+
+// Three questions up front, only one of them required. Everything else is
+// still here and still saved, folded away so that finishing a capture does not
+// feel like filling in a questionnaire.
+//
 // Every field below is an ordinary editable control with a value already in
 // it. There is deliberately no confidence badge, no "AI suggested" chrome and
 // no accept/reject affordance: the photos pre-fill the form, the user edits
@@ -217,6 +253,39 @@ export default function ReadingForm({
     else setSaveError(res.message);
   }
 
+  // Saving records what is inside closed sections too, so each one has to say
+  // what it holds. Without these lines a suggested condition could be saved
+  // without the user ever having seen it.
+  const shapeSummary = summarize([
+    secondary !== "" &&
+      secondary !== primary &&
+      `Secondary: ${labelOf(vocab.faceShapes, secondary).toLowerCase()}`,
+    jawAngle !== "" && `${jawAngle} jaw`,
+    ratio.trim() !== "" && `length ratio ${ratio.trim()}`,
+    reasoning.trim() !== "" && "notes",
+    shapeFlag.trim() !== "" && "photo quality note",
+  ]);
+  const skinHairSummary = summarize([
+    sensitive && "Reacts easily",
+    skinFlag.trim() !== "" && "skin photo note",
+    hairFlag.trim() !== "" && "hair photo note",
+  ]);
+  const conditionSummary = summarize(
+    vocab.conditions.map((c) => conditions[c.id]?.on && c.label),
+    "None noted",
+  );
+  const traitsSet = vocab.dimorphismTraits.filter((t) => traits[t.id]).length;
+  const dimorphismSummary = summarize([
+    summary.trim() !== "" && "Summary",
+    traitsSet > 0 && `${traitsSet} ${traitsSet === 1 ? "trait" : "traits"} set`,
+  ]);
+  const measurementSummary = summarize([
+    foreheadMm.trim() !== "" && `Forehead ${foreheadMm.trim()} mm`,
+    cheekboneMm.trim() !== "" && `cheekbones ${cheekboneMm.trim()} mm`,
+    jawMm.trim() !== "" && `jaw ${jawMm.trim()} mm`,
+    lengthMm.trim() !== "" && `length ${lengthMm.trim()} mm`,
+  ]);
+
   if (alreadyRead) {
     return (
       <div className="container">
@@ -264,19 +333,15 @@ export default function ReadingForm({
         </div>
       )}
 
-      {status === "ready" && modelVersion && (
-        <p className="muted">
-          Filled in from your photos. Change anything that looks wrong. Nothing
-          is recorded until you save.
-        </p>
-      )}
+      <p className="muted">
+        {status === "ready" && modelVersion
+          ? "Filled in from your photos. Change anything that looks wrong, or open a section below for more. Nothing is recorded until you save."
+          : "Only face shape is needed. Everything else is optional."}
+      </p>
 
-      {saveError && <div className="banner danger">{saveError}</div>}
-
-      <h2>Face shape</h2>
       <div className="card">
         <div className="field">
-          <label>Primary</label>
+          <label>Face shape</label>
           <select
             className="select"
             value={primary}
@@ -290,7 +355,39 @@ export default function ReadingForm({
             ))}
           </select>
         </div>
+        <div className="field">
+          <label>Skin type (optional)</label>
+          <select
+            className="select"
+            value={skinType}
+            onChange={(e) => setSkinType(e.target.value)}
+          >
+            <option value="">Not set</option>
+            {vocab.skinTypes.map((o) => (
+              <option key={o.id} value={o.id}>
+                {o.label}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="field" style={{ marginBottom: 0 }}>
+          <label>Hair type (optional)</label>
+          <select
+            className="select"
+            value={hairType}
+            onChange={(e) => setHairType(e.target.value)}
+          >
+            <option value="">Not set</option>
+            {vocab.hairTypes.map((o) => (
+              <option key={o.id} value={o.id}>
+                {o.label}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
 
+      <Fold title="Face shape details" summary={shapeSummary}>
         <div className="field">
           <label>Secondary (optional)</label>
           <select
@@ -308,7 +405,6 @@ export default function ReadingForm({
               ))}
           </select>
         </div>
-
         <div className="field">
           <label>Jaw angle</label>
           <select
@@ -326,7 +422,6 @@ export default function ReadingForm({
             ))}
           </select>
         </div>
-
         <div className="field">
           <label>Length divided by cheekbone width</label>
           <input
@@ -337,7 +432,6 @@ export default function ReadingForm({
             placeholder="e.g. 1.5"
           />
         </div>
-
         <div className="field">
           <label>Notes on the shape call</label>
           <textarea
@@ -347,8 +441,7 @@ export default function ReadingForm({
             onChange={(e) => setReasoning(e.target.value)}
           />
         </div>
-
-        <div className="field" style={{ marginBottom: 0 }}>
+        <div className="field">
           <label>Photo quality note</label>
           <input
             className="input"
@@ -357,10 +450,119 @@ export default function ReadingForm({
             placeholder="Anything that made this hard to judge"
           />
         </div>
-      </div>
+      </Fold>
 
-      <h2>Measurements</h2>
-      <div className="card">
+      <Fold title="Skin and hair details" summary={skinHairSummary}>
+        <div className="field">
+          <label className="toggle">
+            <input
+              type="checkbox"
+              checked={sensitive}
+              onChange={(e) => setSensitive(e.target.checked)}
+            />
+            Reacts easily (can apply to any type)
+          </label>
+        </div>
+        <div className="field">
+          <label>Skin photo quality note</label>
+          <input
+            className="input"
+            value={skinFlag}
+            onChange={(e) => setSkinFlag(e.target.value)}
+          />
+        </div>
+        <div className="field">
+          <label>Hair photo quality note</label>
+          <input
+            className="input"
+            value={hairFlag}
+            onChange={(e) => setHairFlag(e.target.value)}
+          />
+        </div>
+      </Fold>
+
+      <Fold title="Conditions" summary={conditionSummary}>
+        <p className="muted" style={{ marginTop: 0 }}>
+          Only what is actually visible. Nothing selected is the normal result.
+        </p>
+        {vocab.conditions.map((c) => {
+          const state = conditions[c.id] ?? { on: false, notes: "" };
+          return (
+            <div className="field" key={c.id}>
+              <label className="toggle">
+                <input
+                  type="checkbox"
+                  checked={state.on}
+                  onChange={(e) =>
+                    setConditions((cur) => ({
+                      ...cur,
+                      [c.id]: { ...state, on: e.target.checked },
+                    }))
+                  }
+                />
+                {c.label}
+              </label>
+              {state.on && (
+                <input
+                  className="input"
+                  style={{ marginTop: 8 }}
+                  value={state.notes}
+                  placeholder="What you can see"
+                  onChange={(e) =>
+                    setConditions((cur) => ({
+                      ...cur,
+                      [c.id]: { ...state, notes: e.target.value },
+                    }))
+                  }
+                />
+              )}
+            </div>
+          );
+        })}
+      </Fold>
+
+      <Fold title="Dimorphism" summary={dimorphismSummary}>
+        <p className="muted" style={{ marginTop: 0 }}>
+          Population tendencies in three fixed categories. Not a scale, and
+          nothing here ranks anything. Leave a trait unset if the photos do not
+          show it clearly.
+        </p>
+        <div className="field">
+          <label>Summary</label>
+          <textarea
+            className="textarea"
+            rows={2}
+            value={summary}
+            onChange={(e) => setSummary(e.target.value)}
+          />
+        </div>
+        {vocab.dimorphismTraits.map((t) => (
+          <div className="field" key={t.id}>
+            <label>{t.label}</label>
+            <div className="scale">
+              <button
+                type="button"
+                className={!traits[t.id] ? "on" : ""}
+                onClick={() => setTraits((cur) => ({ ...cur, [t.id]: "" }))}
+              >
+                Unset
+              </button>
+              {DIMORPHISM_CLASSIFICATIONS.map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  className={traits[t.id] === c ? "on" : ""}
+                  onClick={() => setTraits((cur) => ({ ...cur, [t.id]: c }))}
+                >
+                  {DIMORPHISM_LABEL[c].replace("-typical", "")}
+                </button>
+              ))}
+            </div>
+          </div>
+        ))}
+      </Fold>
+
+      <Fold title="Tape measurements" summary={measurementSummary}>
         <p className="muted" style={{ marginTop: 0 }}>
           Tape measure, in millimetres. A photo carries no scale reference, so
           these are never filled in for you, and they are the measurement this
@@ -406,154 +608,9 @@ export default function ReadingForm({
             />
           </div>
         </div>
-      </div>
+      </Fold>
 
-      <h2>Skin</h2>
-      <div className="card">
-        <div className="field">
-          <label>Type</label>
-          <select
-            className="select"
-            value={skinType}
-            onChange={(e) => setSkinType(e.target.value)}
-          >
-            <option value="">Not set</option>
-            {vocab.skinTypes.map((o) => (
-              <option key={o.id} value={o.id}>
-                {o.label}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="field">
-          <label className="toggle">
-            <input
-              type="checkbox"
-              checked={sensitive}
-              onChange={(e) => setSensitive(e.target.checked)}
-            />
-            Reacts easily (can apply to any type)
-          </label>
-        </div>
-        <div className="field" style={{ marginBottom: 0 }}>
-          <label>Photo quality note</label>
-          <input
-            className="input"
-            value={skinFlag}
-            onChange={(e) => setSkinFlag(e.target.value)}
-          />
-        </div>
-      </div>
-
-      <h2>Hair</h2>
-      <div className="card">
-        <div className="field">
-          <label>Type</label>
-          <select
-            className="select"
-            value={hairType}
-            onChange={(e) => setHairType(e.target.value)}
-          >
-            <option value="">Not set</option>
-            {vocab.hairTypes.map((o) => (
-              <option key={o.id} value={o.id}>
-                {o.label}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="field" style={{ marginBottom: 0 }}>
-          <label>Photo quality note</label>
-          <input
-            className="input"
-            value={hairFlag}
-            onChange={(e) => setHairFlag(e.target.value)}
-          />
-        </div>
-      </div>
-
-      <h2>Dimorphism</h2>
-      <div className="card">
-        <p className="muted" style={{ marginTop: 0 }}>
-          Population tendencies in three fixed categories. Not a scale, and
-          nothing here ranks anything. Leave a trait unset if the photos do not
-          show it clearly.
-        </p>
-        <div className="field">
-          <label>Summary</label>
-          <textarea
-            className="textarea"
-            rows={2}
-            value={summary}
-            onChange={(e) => setSummary(e.target.value)}
-          />
-        </div>
-        {vocab.dimorphismTraits.map((t) => (
-          <div className="field" key={t.id}>
-            <label>{t.label}</label>
-            <div className="scale">
-              <button
-                type="button"
-                className={!traits[t.id] ? "on" : ""}
-                onClick={() => setTraits((cur) => ({ ...cur, [t.id]: "" }))}
-              >
-                Unset
-              </button>
-              {DIMORPHISM_CLASSIFICATIONS.map((c) => (
-                <button
-                  key={c}
-                  type="button"
-                  className={traits[t.id] === c ? "on" : ""}
-                  onClick={() => setTraits((cur) => ({ ...cur, [t.id]: c }))}
-                >
-                  {DIMORPHISM_LABEL[c].replace("-typical", "")}
-                </button>
-              ))}
-            </div>
-          </div>
-        ))}
-      </div>
-
-      <h2>Conditions</h2>
-      <div className="card">
-        <p className="muted" style={{ marginTop: 0 }}>
-          Only what is actually visible. Nothing selected is the normal result.
-        </p>
-        {vocab.conditions.map((c) => {
-          const state = conditions[c.id] ?? { on: false, notes: "" };
-          return (
-            <div className="field" key={c.id}>
-              <label className="toggle">
-                <input
-                  type="checkbox"
-                  checked={state.on}
-                  onChange={(e) =>
-                    setConditions((cur) => ({
-                      ...cur,
-                      [c.id]: { ...state, on: e.target.checked },
-                    }))
-                  }
-                />
-                {c.label}
-              </label>
-              {state.on && (
-                <input
-                  className="input"
-                  style={{ marginTop: 8 }}
-                  value={state.notes}
-                  placeholder="What you can see"
-                  onChange={(e) =>
-                    setConditions((cur) => ({
-                      ...cur,
-                      [c.id]: { ...state, notes: e.target.value },
-                    }))
-                  }
-                />
-              )}
-            </div>
-          );
-        })}
-      </div>
+      {saveError && <div className="banner danger">{saveError}</div>}
 
       <button
         className="btn"
