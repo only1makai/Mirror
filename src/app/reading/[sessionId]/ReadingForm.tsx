@@ -109,27 +109,51 @@ export default function ReadingForm({
   const runSuggestion = useCallback(async () => {
     setStatus("loading");
     setSuggestError(null);
+    const failWith = (message: string) => {
+      setSuggestError(message);
+      setStatus("failed");
+    };
+
+    let res: Response;
     try {
-      const res = await fetch("/api/readings/suggest", {
+      res = await fetch("/api/readings/suggest", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ sessionId }),
       });
-      const body = (await res.json()) as SuggestResponse;
-      if (!body.ok) {
-        setSuggestError(body.message);
-        setStatus("failed");
-        return;
-      }
-      applySuggestion(body.suggestion);
-      setModelVersion(body.modelVersion);
-      setStatus("ready");
     } catch {
-      setSuggestError(
+      // fetch only rejects when no response arrived, so this is the one case
+      // where the connection is a fair thing to blame.
+      failWith(
         "Could not reach the server to read your photos. Check your connection.",
       );
-      setStatus("failed");
+      return;
     }
+
+    // Middleware answers a signed-out request by redirecting to the login page.
+    if (res.redirected && new URL(res.url).pathname === "/login") {
+      failWith("You are signed out. Sign in again to read your photos.");
+      return;
+    }
+
+    // The route always answers in JSON. Anything else came from the platform:
+    // the function crashed or was cut off before it could explain itself.
+    const body = (await res.json().catch(() => null)) as SuggestResponse | null;
+    if (!body) {
+      failWith(
+        res.status === 504
+          ? "Reading your photos took too long and the server stopped. Try again."
+          : `The server failed while reading your photos (error ${res.status}). This is a problem with the app, not your connection.`,
+      );
+      return;
+    }
+    if (!body.ok) {
+      failWith(body.message);
+      return;
+    }
+    applySuggestion(body.suggestion);
+    setModelVersion(body.modelVersion);
+    setStatus("ready");
   }, [sessionId]);
 
   useEffect(() => {

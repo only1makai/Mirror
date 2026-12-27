@@ -1,5 +1,5 @@
 import "server-only";
-import type Anthropic from "@anthropic-ai/sdk";
+import Anthropic from "@anthropic-ai/sdk";
 import { getAnthropic, VISION_MODEL } from "@/lib/anthropic";
 import type { ReadingSuggestion, Vocabularies } from "@/lib/types";
 import type { PreparedImage } from "./images";
@@ -12,6 +12,33 @@ export class ModelError extends Error {
     super(message);
     this.name = "ModelError";
   }
+}
+
+// The SDK's own messages are the raw API response body. The cases someone can act
+// on get a sentence instead; anything else keeps the original text so an
+// unfamiliar failure is still diagnosable from the screen.
+function describeModelFailure(e: unknown): string {
+  if (e instanceof Anthropic.APIConnectionTimeoutError) {
+    return "Claude took too long to read your photos. Try again.";
+  }
+  if (e instanceof Anthropic.APIConnectionError) {
+    return "The server could not reach Claude. Try again in a minute.";
+  }
+  if (e instanceof Anthropic.APIError) {
+    if (e.status === 401 || e.status === 403) {
+      return "Claude rejected the server's API key. Check ANTHROPIC_API_KEY.";
+    }
+    if (e.status === 402) {
+      return "The Claude account behind this app has a billing problem.";
+    }
+    if (e.status === 429) {
+      return "The Claude account behind this app hit its usage limit. Try again later.";
+    }
+    if (typeof e.status === "number" && e.status >= 500) {
+      return "Claude is overloaded or down right now. Try again in a minute.";
+    }
+  }
+  return e instanceof Error ? e.message : "Model request failed.";
 }
 
 export async function requestSuggestion(
@@ -54,7 +81,7 @@ export async function requestSuggestion(
     // Deliberately not logging the error object wholesale: request bodies in
     // this flow carry the user's face. 07_BUILD_SEQUENCE.md's logging
     // prohibition covers model responses; the same reasoning covers inputs.
-    throw new ModelError(e instanceof Error ? e.message : "Model request failed.");
+    throw new ModelError(describeModelFailure(e));
   }
 
   if (response.stop_reason === "refusal") {

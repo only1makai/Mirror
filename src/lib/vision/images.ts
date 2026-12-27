@@ -1,5 +1,4 @@
 import "server-only";
-import sharp from "sharp";
 import { createClient } from "@/lib/supabase/server";
 import { ANGLES, ANGLE_LABEL, PHOTO_BUCKET, type Angle } from "@/lib/types";
 
@@ -29,6 +28,22 @@ export class ImagePrepError extends Error {
   }
 }
 
+// Loaded on demand, not at module scope. sharp is a native binary, and when it
+// can't load, a top-level import takes the whole route down before any of its
+// error handling exists: the browser gets a bare 500 with no reason in it.
+async function loadSharp() {
+  try {
+    return (await import("sharp")).default;
+  } catch (e) {
+    // Safe to log: this is a module-load failure and carries no photo data.
+    console.error("sharp failed to load", e);
+    throw new ImagePrepError(
+      null,
+      "The server's photo tool did not start, so your photos could not be read. This is a problem with the app, not your photos or your connection.",
+    );
+  }
+}
+
 // Downloads all three angles as the signed-in user and re-encodes each one
 // down to MAX_EDGE. Download runs through the same request-scoped client the
 // rest of the app uses, so Storage RLS is what proves ownership here — the
@@ -37,6 +52,7 @@ export class ImagePrepError extends Error {
 export async function prepareSessionImages(
   sessionId: string,
 ): Promise<PreparedImage[]> {
+  const sharp = await loadSharp();
   const supabase = await createClient();
 
   const { data: rows, error } = await supabase

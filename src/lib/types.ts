@@ -132,7 +132,13 @@ export type ReadingSuggestion = {
   condition_findings: { condition_id: string; notes: string | null }[];
 };
 
-export type SuggestStage = "auth" | "session" | "images" | "model" | "server";
+export type SuggestStage =
+  | "auth"
+  | "session"
+  | "images"
+  | "setup"
+  | "model"
+  | "server";
 
 export type SuggestResponse =
   | { ok: true; suggestion: ReadingSuggestion; modelVersion: string }
