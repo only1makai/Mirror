@@ -61,7 +61,7 @@ These protect what's shipped before anything new gets built on top.
   - PR description tells the owner to add the key in Vercel and redeploy. The agent does not set it.
   - Blocked on Open question Q2 for verification.
 
-- [ ] **2.2 Reduce camera-flip friction between capture angles**
+- [x] **2.2 Reduce camera-flip friction between capture angles**
   - Owner reported having to flip the camera back and forth when moving between angles.
   - Investigate how `CaptureStudio.tsx` picks `facingMode` / the device between shots; keep the chosen camera across all three angles in one session.
   - Acceptance: on a phone, after choosing the front camera for the first angle, the second and third angles open on the same camera with no manual flip. Ghost overlay and upload unchanged.
