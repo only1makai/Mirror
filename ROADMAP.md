@@ -88,6 +88,11 @@ These protect what's shipped before anything new gets built on top.
   - Starting a new capture session before N days since the last one shows a block with the date it reopens. Log stays open daily.
   - N comes from a single constant. **Blocked on Q5** (value of N); until answered, open the PR with N = 7 and flag it.
 
+- [x] **3.4 Four tabs and the morning check-in** (owner request, 2026-12-26)
+  - Tabs are Today, Scan, You and Progress: at the bottom on a phone, a side menu on a laptop. Stack moves under You.
+  - The daily log is cut to one skin tap (better, same or worse than yesterday) and routine ticks. Everything logged before stays in the database.
+  - Affects 4.1: the check-in no longer asks for breakouts, shine or sleep, so Correlate's inputs need an owner decision first (Q13).
+
 ---
 
 ## Phase 4 — Correlate (PRD §5)
@@ -145,3 +150,4 @@ Do not start these. They need a decision recorded here first (see Q7, Q8).
 - **Q10. A non-production database.** There is only the production Supabase project, so the agent can't test migrations or DB-touching scripts. Create a dev project, or keep all DB changes owner-applied?
 - **Q11. Supabase auto-pause.** Accept the free-tier pause (owner resumes manually), add a keep-alive ping, or upgrade?
 - **Q12. Vision model.** `VISION_MODEL` is pinned and the call uses a beta header (`server-side-fallback-2026-07-01`). Keep as is, or move to a cheaper model / drop the beta?
+- **Q13. What Correlate compares.** 4.1 was written around breakout counts and sleep, which the check-in no longer collects. Use skin taps and routine ticks instead, or bring one of those questions back?

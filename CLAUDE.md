@@ -60,25 +60,29 @@ The Supabase project is on the free tier and auto-pauses after about a week idle
 mirror-prd.md                 Product spec (v0.1 + v1.1/v1.2 captured ideas). Source of intent.
 supabase/migrations/          0001_init (core tables, RLS, bucket), 0002_reference (reference taxonomy + seed),
                               0003_readings (readings + two finding tables). Applied to production.
+                              0004_skin_change (logs.skin_change). Owner applies it before the check-in is merged.
 scripts/                      Node scripts: run-migration, verify-*, seed-compare, inventory-0b, wipe-0b,
                               otp-diagnose, gen-icons. Several touch production. See "Never".
 src/middleware.ts             Session refresh. Uses a RELATIVE import on purpose (see Conventions).
 src/app/
-  page.tsx                    Home
+  page.tsx, CheckIn.tsx       Today: ten-second check-in (skin tap + routine ticks, saves on tap), one tip
+  actions.ts                  saveCheckIn (writes only the columns it is given)
   login/                      Email OTP sign-in
   capture/                    CaptureStudio: three-angle capture, ghost overlay, upload, lighting check
   compare/                    Side-by-side, slider, timeline scrub, PNG export
-  log/                        Daily log
-  stack/                      Product stack
+  you/                        You: latest saved reading + product stack
+  log/, stack/                Redirects to / and /you
   reading/[sessionId]/        Reading review form + submit action (the only writer of readings)
   api/readings/suggest/       Vision route: returns a draft, writes nothing
   account/                    Reset face history (two-stage confirm)
-src/components/               Modal, LoadError, TabBar
+src/components/               Modal, LoadError, TabBar (bottom bar on phones, side menu from 1024px), PageLoading
 src/lib/
   anthropic.ts                Lazy server-only client, timeouts, VISION_MODEL, READING_MODEL_VERSION
   vision/                     images (fetch + downscale), reference (live vocab), schema, prompt,
                               suggest (model call), validate
   supabase/                   client, server, middleware helpers, timeout-fetch
+  day.ts, time-zone.ts        Calendar days in the user's own time zone, never UTC
+  tips.ts                     The fixed, sourced tip list for Today
   photos.ts, types.ts, otp.ts
 ```
 

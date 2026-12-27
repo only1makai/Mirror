@@ -1,6 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { dayIn } from "@/lib/day";
+import { userTimeZone } from "@/lib/time-zone";
 import { createClient } from "@/lib/supabase/server";
 
 export async function addStackItem(input: {
@@ -23,8 +25,8 @@ export async function addStackItem(input: {
     started_at: input.started_at,
   });
   if (error) return { ok: false, error: error.message };
-  revalidatePath("/stack");
-  revalidatePath("/log");
+  revalidatePath("/you");
+  revalidatePath("/");
   return { ok: true };
 }
 
@@ -32,13 +34,13 @@ export async function endStackItem(
   id: string,
 ): Promise<{ ok: boolean; error?: string }> {
   const supabase = await createClient();
-  const today = new Date().toISOString().slice(0, 10);
+  const today = dayIn(await userTimeZone());
   const { error } = await supabase
     .from("stack_items")
     .update({ ended_at: today })
     .eq("id", id);
   if (error) return { ok: false, error: error.message };
-  revalidatePath("/stack");
-  revalidatePath("/log");
+  revalidatePath("/you");
+  revalidatePath("/");
   return { ok: true };
 }
