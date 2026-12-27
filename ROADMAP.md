@@ -97,6 +97,12 @@ These protect what's shipped before anything new gets built on top.
   - A reading can be saved with "Not sure" as the face shape. Needs migration `0005`.
   - The photo checklist says to step back from arm's length if possible and keep the same distance every week.
 
+- [x] **3.6 Hair card and barber card** (step 4 of the owner's revised plan, 2026-12-26)
+  - Under You: three cuts that work with the user's hair, each with one reason, one label and its upkeep. Every reason can be corrected.
+  - The barber card has the user's own photos, the words to say, what to avoid and what to watch for. Two weeks after a cut, Mirror asks once: keep, change or not again.
+  - The rules are rows in `reference_haircuts` and `reference_haircut_advice`. Needs migration `0006`.
+  - Not built: side-profile advice, which would need the photo measured (Q14).
+
 ---
 
 ## Phase 4 — Correlate (PRD §5)
@@ -134,7 +140,7 @@ Do not start these. They need a decision recorded here first (see Q7, Q8).
 
 - Teeth: optional fourth "smile" capture angle so `teeth_shade_id` can be filled (PRD v1.1 §11)
 - Extended capture protocol: hair-back shot, hair texture close-up (§7)
-- Tiered cut recommendations + styling how-to (§8, §9)
+- Styling how-to (§9). Cut recommendations (§8) shipped as 3.6, without tiers
 - Grooming layer (§10), product recommendations (§12), temporary/cosmetic tools (§13), date-day protocol (§14)
 - v1.2: Consult Mode, barber cadence reminder, cost-per-product, HealthKit sleep, monthly digest, weather nudge
 
@@ -155,3 +161,4 @@ Do not start these. They need a decision recorded here first (see Q7, Q8).
 - **Q11. Supabase auto-pause.** Accept the free-tier pause (owner resumes manually), add a keep-alive ping, or upgrade?
 - **Q12. Vision model.** `VISION_MODEL` is pinned and the call uses a beta header (`server-side-fallback-2026-07-01`). Keep as is, or move to a cheaper model / drop the beta?
 - **Q13. What Correlate compares.** 4.1 was written around breakout counts and sleep, which the check-in no longer collects. Use skin taps and routine ticks instead, or bring one of those questions back?
+- **Q14. Measuring faces.** May the face shape scan and side-profile advice measure proportions, as a narrow exception to the no-ratios rule? Until answered, both stay out.

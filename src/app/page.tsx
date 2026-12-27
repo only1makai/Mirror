@@ -7,6 +7,7 @@ import CheckIn from "./CheckIn";
 import { addDays, dayIn, daysBetween, formatDay } from "@/lib/day";
 import { userTimeZone } from "@/lib/time-zone";
 import { DAYS_BETWEEN_PHOTOS, lastFullSession } from "@/lib/photo-week";
+import { isDue } from "@/lib/hair/ask";
 import { tipFor } from "@/lib/tips";
 import { type Log, type StackItem } from "@/lib/types";
 
@@ -24,7 +25,7 @@ async function TodayContent() {
   const zone = await userTimeZone();
   const today = dayIn(zone);
 
-  const [week, stack, lastSession] = await Promise.all([
+  const [week, stack, lastSession, haircut] = await Promise.all([
     supabase
       .from("logs")
       .select("*")
@@ -36,6 +37,13 @@ async function TodayContent() {
       .is("ended_at", null)
       .order("created_at", { ascending: true }),
     lastFullSession(),
+    supabase
+      .from("haircuts")
+      .select("cut_on, verdict")
+      .order("cut_on", { ascending: false })
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
   ]);
 
   const logs = (week.data ?? []) as Log[];
@@ -61,7 +69,7 @@ async function TodayContent() {
         <span className="muted">{formatDay(today)}</span>
       </div>
 
-      <LoadError error={checkInError ?? lastSession.error} />
+      <LoadError error={checkInError ?? lastSession.error ?? haircut.error} />
 
       {!checkInError && (
         <CheckIn
@@ -99,6 +107,13 @@ async function TodayContent() {
           {tip.basis}
         </a>
       </div>
+
+      {isDue(haircut.data, today) && (
+        <Link href="/you/hair" className="card link-row">
+          How did your haircut turn out?
+          <span aria-hidden="true">›</span>
+        </Link>
+      )}
 
       {!lastSession.error && (
         <Link href="/capture" className="card link-row">

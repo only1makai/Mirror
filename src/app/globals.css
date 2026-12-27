@@ -422,6 +422,16 @@ label {
   color: var(--text);
 }
 
+/* More choices than fit on one line */
+.scale.wrap {
+  flex-wrap: wrap;
+}
+.scale.wrap button {
+  flex: 0 1 auto;
+  min-height: 44px;
+  padding: 8px 14px;
+}
+
 .toggle {
   display: flex;
   align-items: center;
@@ -538,4 +548,38 @@ label {
 }
 .modal .row {
   margin-top: 16px;
+}
+
+/* Barber card: read across a chair, at arm's length */
+.barber-words {
+  margin: 0;
+  font-size: 20px;
+  line-height: 1.45;
+}
+.barber-list {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.barber-photos {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-bottom: 14px;
+}
+.barber-photos img {
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  border-radius: 10px;
+  background: #000;
+}
+.photo-choice {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--muted);
+  font-size: 12px;
+  cursor: pointer;
 }

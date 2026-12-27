@@ -50,6 +50,8 @@ npm run build        # production build
 2. `npm run build` passes
 3. If you touched `src/lib/vision/` or `0002_reference.sql`: `node scripts/verify-vocab.mjs` passes. It needs network access to the Supabase project; if you can't reach it, say so in the PR instead of claiming it passed.
 
+4. If you touched `src/lib/hair/pick.ts`: `node --test scripts/hair-picks.test.mjs` passes. If you changed haircut rows: `node scripts/verify-haircuts.mjs` passes (needs the database, like 3).
+
 Paste raw command output into the PR description. The owner checks claims against raw output and rejects prose summaries of results.
 
 The Supabase project is on the free tier and auto-pauses after about a week idle. "fetch failed" on every query usually means it's paused, not that the code is broken. Report it and stop; only the owner can resume it.
@@ -62,6 +64,7 @@ supabase/migrations/          0001_init (core tables, RLS, bucket), 0002_referen
                               0003_readings (readings + two finding tables). Applied to production.
                               0004_skin_change (logs.skin_change). Owner applies it before the check-in is merged.
                               0005_face_shape_not_sure (face shape may be null). Owner applies it before that PR is merged.
+                              0006_haircuts (haircut rules, hair answers, past cuts). Owner applies it before that PR is merged.
 scripts/                      Node scripts: run-migration, verify-*, seed-compare, inventory-0b, wipe-0b,
                               otp-diagnose, gen-icons. Several touch production. See "Never".
 src/middleware.ts             Session refresh. Uses a RELATIVE import on purpose (see Conventions).
@@ -72,6 +75,7 @@ src/app/
   capture/                    CaptureStudio: three-angle capture, ghost overlay, upload, lighting check
   compare/                    Side-by-side, slider, timeline scrub, PNG export
   you/                        You: latest saved reading + product stack
+  you/hair/, you/barber/      Hair card (three cuts, past cuts, keep/change/not again) and barber card
   log/, stack/                Redirects to / and /you
   reading/[sessionId]/        Reading review form + submit action (the only writer of readings)
   api/readings/suggest/       Vision route: returns a draft, writes nothing
@@ -84,6 +88,7 @@ src/lib/
   supabase/                   client, server, middleware helpers, timeout-fetch
   day.ts, time-zone.ts        Calendar days in the user's own time zone, never UTC
   photo-week.ts               The weekly photo limit and the last complete session
+  hair/                       pick (the rules, no imports), load (answers + tables), ask (the two-week question)
   tips.ts                     The fixed, sourced tip list for Today
   photos.ts, types.ts, otp.ts
 ```
@@ -133,6 +138,8 @@ src/lib/
 | Vision output is a suggestion, never an authoritative write | Photo-based face-shape classification tested unreliable on this project (see `0003_readings.sql`). The manual path is the trusted one. |
 | `face_shape_source` records model vs. manual | Keeps the suggestion/override split in the data, not just the UI. |
 | Face shape needs an answer, and "Not sure" is one | Stored as a null `face_shape_primary_id` with a null source (`0005`). A forced guess would be treated as fact by everything built on it. The form still blocks an unanswered question. |
+| Haircut picks are fixed rules over `reference_haircuts` and `reference_haircut_advice` | The owner edits the rows; no model is involved, so the same answers give the same picks. Hair rules cuts out, a cut the user kept goes first, face shape only reorders. Never rank, tier or score a cut. |
+| A face shape corrected on the hair card beats a later suggested one | Stored on `hair_profiles`. Only a shape the user picks by hand on a later scan replaces it. |
 | Photos open once every 7 calendar days | Weekly change is the signal; more checking adds none. `DAYS_BETWEEN_PHOTOS` in `src/lib/photo-week.ts`, checked by the page and again on save. |
 | No `user_id` on child tables | Ownership can't drift from the parent session. |
 | Single-player only | Privacy. Multi-user would make privacy the hardest part of the build. |

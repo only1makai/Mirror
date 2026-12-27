@@ -25,7 +25,7 @@ export default async function AccountPage() {
         <div className="card">
           <p className="muted" style={{ marginBottom: 14 }}>
             Permanently delete every capture session and photo on this
-            account. This does not affect your skin log or product stack.
+            account. This does not affect your skin log, product stack or haircuts.
           </p>
           <ResetFaceHistoryButton />
         </div>
