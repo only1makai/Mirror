@@ -231,7 +231,7 @@ export default function CaptureStudio({
   if (phase === "checklist") {
     return (
       <div className="container">
-        <h1>Capture</h1>
+        <h1>Scan</h1>
         <p className="muted">
           Same setup every time is the whole trick. Run through this once:
         </p>
@@ -256,7 +256,7 @@ export default function CaptureStudio({
 
   return (
     <div className="container">
-      <h1>Capture</h1>
+      <h1>Scan</h1>
 
       {lightingWarn && (
         <div className="banner warn">

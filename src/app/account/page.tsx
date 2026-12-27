@@ -15,6 +15,11 @@ export default async function AccountPage() {
       <div className="container">
         <h1>Account</h1>
         <p className="muted">{user?.email}</p>
+        <form action="/auth/signout" method="post">
+          <button className="btn secondary" type="submit">
+            Sign out
+          </button>
+        </form>
 
         <h2>Danger zone</h2>
         <div className="card">

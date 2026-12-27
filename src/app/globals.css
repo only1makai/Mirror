@@ -175,36 +175,112 @@ label {
   color: var(--danger);
 }
 
-/* Bottom nav */
+/* Main nav: bottom bar on a phone, side menu on a laptop */
 .tabbar {
   position: fixed;
   bottom: 0;
   left: 0;
   right: 0;
-  max-width: 560px;
-  margin: 0 auto;
+  z-index: 10;
   display: flex;
   background: var(--surface);
   border-top: 1px solid var(--border);
-  padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+  padding: 4px 4px calc(4px + env(safe-area-inset-bottom));
 }
 .tabbar a {
   flex: 1;
-  text-align: center;
+  min-height: 48px;
   color: var(--muted);
-  font-size: 11px;
-  padding: 6px 0;
+  font-size: 12px;
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   gap: 3px;
 }
 .tabbar a.active {
   color: var(--accent);
 }
-.tabbar .glyph {
-  font-size: 19px;
-  line-height: 1;
+
+@media (min-width: 1024px) {
+  .tabbar {
+    top: 0;
+    right: auto;
+    width: 220px;
+    flex-direction: column;
+    gap: 4px;
+    border-top: none;
+    border-right: 1px solid var(--border);
+    padding: 24px 12px;
+  }
+  .tabbar a {
+    flex: none;
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 12px;
+    padding: 0 14px;
+    border-radius: 10px;
+    font-size: 15px;
+  }
+  .tabbar a.active {
+    background: var(--surface-2);
+  }
+  .app-shell {
+    padding-bottom: 24px;
+  }
+  /* More room for the photos, but never so wide that the page centres itself
+     under the side menu. */
+  .app-shell.wide {
+    max-width: 920px;
+    margin-left: max(220px, calc((100vw - 920px) / 2));
+  }
+  /* At this width a 3:4 photo would be taller than the screen. */
+  .app-shell.wide .compare-slider {
+    width: min(100%, calc((100dvh - 120px) * 3 / 4));
+    margin: 0 auto;
+  }
+}
+
+/* Today */
+.card-title {
+  margin: 0 0 12px;
+}
+.topbar .card-title {
+  margin: 0;
+}
+.btn.compact {
+  width: auto;
+  min-height: 44px;
+  padding: 8px 14px;
+  font-size: 14px;
+}
+.tick {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  margin: 0;
+  color: var(--text);
+  font-size: 15px;
+  cursor: pointer;
+}
+.tick input {
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  accent-color: var(--accent-strong);
+}
+/* Holds its line while empty, so "Saved" doesn't push the page down. */
+.save-status {
+  min-height: 20px;
+  margin: 0 0 14px;
+  text-align: center;
+}
+.link-row {
+  display: flex;
+  justify-content: space-between;
+  color: var(--text);
+  font-size: 15px;
 }
 
 /* Capture */
@@ -324,13 +400,14 @@ label {
   object-fit: cover;
 }
 
-/* Scale buttons 0-3 */
+/* A row of choices, one picked */
 .scale {
   display: flex;
   gap: 8px;
 }
 .scale button {
   flex: 1;
+  min-height: 52px;
   padding: 10px;
   border-radius: 10px;
   border: 1px solid var(--border);

@@ -28,7 +28,7 @@ export default async function ComparePage() {
   }
 
   return (
-    <div className="app-shell">
+    <div className="app-shell wide">
       {sessionsError && (
         <div className="container" style={{ paddingBottom: 0 }}>
           <LoadError error={sessionsError} />
