@@ -9,10 +9,13 @@ import {
   type SkinChange,
   type StackItem,
 } from "@/lib/types";
-import { TIME_ZONE_COOKIE, dayIn } from "@/lib/day";
+import { TIME_ZONE_COOKIE, dayIn, formatShortDay } from "@/lib/day";
 import { saveCheckIn } from "./actions";
 
-type Item = Pick<StackItem, "id" | "product_name" | "schedule">;
+type Item = Pick<StackItem, "id" | "product_name" | "schedule"> & {
+  // The day it can be judged, or null once that day has come.
+  tooEarlyUntil: string | null;
+};
 
 export default function CheckIn({
   date,
@@ -123,8 +126,11 @@ export default function CheckIn({
   }
 
   const days = otherDays + (checkedIn ? 1 : 0);
-  const morning = items.filter((i) => i.schedule !== "pm");
+  const morning = items.filter(
+    (i) => i.schedule !== "pm" && i.schedule !== "wash",
+  );
   const night = items.filter((i) => i.schedule === "pm");
+  const wash = items.filter((i) => i.schedule === "wash");
   const morningDone = morning.every((i) => taken[i.id]);
 
   const row = (i: Item) => (
@@ -138,6 +144,11 @@ export default function CheckIn({
         {i.product_name}
         {i.schedule === "both" && (
           <span className="muted"> · morning and night</span>
+        )}
+        {i.tooEarlyUntil && (
+          <span className="muted tick-note">
+            Too early to tell until {formatShortDay(i.tooEarlyUntil)}
+          </span>
         )}
       </span>
     </label>
@@ -175,8 +186,8 @@ export default function CheckIn({
           <>
             <h2 className="card-title">Your routine</h2>
             <p className="muted" style={{ margin: 0 }}>
-              <Link href="/you">Add what you use</Link> and it shows up here to
-              tick off.
+              <Link href="/you">See the routine for your skin and hair</Link>,
+              and what you add shows up here to tick off.
             </p>
           </>
         ) : (
@@ -211,6 +222,19 @@ export default function CheckIn({
                   Tonight
                 </h2>
                 {night.map(row)}
+              </>
+            )}
+            {wash.length > 0 && (
+              <>
+                <h2
+                  className="card-title"
+                  style={{
+                    marginTop: morning.length + night.length > 0 ? 16 : 0,
+                  }}
+                >
+                  If you wash your hair today
+                </h2>
+                {wash.map(row)}
               </>
             )}
           </>

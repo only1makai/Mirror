@@ -2,61 +2,56 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { dayIn } from "@/lib/day";
-import { type StackItem } from "@/lib/types";
-import { addStackItem, endStackItem } from "./actions";
+import { formatDay, formatShortDay } from "@/lib/day";
+import {
+  judgeOn,
+  tooEarlyUntil,
+  type Product,
+  type RoutineItem,
+} from "@/lib/routine";
+import { SCHEDULE_LABEL, type StackItem } from "@/lib/types";
+import AddProduct, { KindOptions } from "./AddProduct";
+import { endStackItem, setStackItemKind } from "./actions";
+
+export type ListedItem = StackItem & RoutineItem;
 
 export default function StackManager({
   active,
   ended,
+  products,
+  today,
 }: {
-  active: StackItem[];
-  ended: StackItem[];
+  active: ListedItem[];
+  ended: ListedItem[];
+  products: Product[];
+  today: string;
 }) {
   const router = useRouter();
-  const today = dayIn(undefined);
-  const [name, setName] = useState("");
-  const [category, setCategory] = useState("");
-  const [schedule, setSchedule] = useState<"am" | "pm" | "both">("am");
-  const [started, setStarted] = useState(today);
   const [busy, setBusy] = useState(false);
   const [adding, setAdding] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
-  async function add() {
-    if (!name.trim()) return;
+  async function run(action: () => Promise<{ ok: boolean; error?: string }>) {
     setBusy(true);
     setErr(null);
-    const res = await addStackItem({
-      product_name: name.trim(),
-      category: category.trim() || null,
-      schedule,
-      started_at: started || null,
-    });
-    setBusy(false);
-    if (res.ok) {
-      setName("");
-      setCategory("");
-      setAdding(false);
-      router.refresh();
-    } else {
-      setErr(res.error ?? "Failed");
+    try {
+      const res = await action();
+      if (res.ok) router.refresh();
+      else setErr(res.error ?? "Failed");
+    } catch {
+      setErr("No connection. Nothing was changed.");
     }
-  }
-
-  async function remove(id: string) {
-    setBusy(true);
-    setErr(null);
-    const res = await endStackItem(id);
     setBusy(false);
-    if (res.ok) router.refresh();
-    else setErr(res.error ?? "Failed");
   }
 
   return (
     <>
       <h2>What you use</h2>
-      {err && <div className="banner danger">{err}</div>}
+      {err && (
+        <div className="banner danger" role="alert">
+          {err}
+        </div>
+      )}
 
       {active.length === 0 ? (
         <p className="muted">
@@ -69,14 +64,36 @@ export default function StackManager({
               <div>
                 <div style={{ fontWeight: 600 }}>{s.product_name}</div>
                 <div className="muted">
-                  {s.category ? `${s.category} · ` : ""}
-                  {s.schedule?.toUpperCase()}
-                  {s.started_at ? ` · since ${s.started_at}` : ""}
+                  {[
+                    s.product?.name !== s.product_name &&
+                      (s.product?.name ?? s.category),
+                    s.schedule && SCHEDULE_LABEL[s.schedule],
+                    s.started_at && `since ${formatShortDay(s.started_at)}`,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
                 </div>
+                <JudgeDate item={s} today={today} />
+                {!s.product && (
+                  <select
+                    className="select"
+                    style={{ marginTop: 8 }}
+                    aria-label={`What is ${s.product_name}?`}
+                    value=""
+                    disabled={busy}
+                    onChange={(e) => {
+                      const kind = e.target.value;
+                      if (kind) run(() => setStackItemKind(s.id, kind));
+                    }}
+                  >
+                    <KindOptions products={products} />
+                  </select>
+                )}
               </div>
               <button
                 className="linkbtn"
-                onClick={() => remove(s.id)}
+                aria-label={`End ${s.product_name}`}
+                onClick={() => run(() => endStackItem(s.id))}
                 disabled={busy}
               >
                 End
@@ -88,57 +105,12 @@ export default function StackManager({
 
       {adding ? (
         <div className="card">
-          <div className="field">
-            <label>Product</label>
-            <input
-              className="input"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="e.g. The Ordinary Niacinamide 10%"
-            />
-          </div>
-          <div className="row">
-            <div className="field">
-              <label>Category</label>
-              <input
-                className="input"
-                value={category}
-                onChange={(e) => setCategory(e.target.value)}
-                placeholder="serum"
-              />
-            </div>
-            <div className="field">
-              <label>Schedule</label>
-              <select
-                className="select"
-                value={schedule}
-                onChange={(e) =>
-                  setSchedule(e.target.value as "am" | "pm" | "both")
-                }
-              >
-                <option value="am">AM</option>
-                <option value="pm">PM</option>
-                <option value="both">Both</option>
-              </select>
-            </div>
-          </div>
-          <div className="field" style={{ marginBottom: 0 }}>
-            <label>Start date</label>
-            <input
-              className="input"
-              type="date"
-              value={started}
-              onChange={(e) => setStarted(e.target.value)}
-            />
-          </div>
-          <button
-            className="btn"
-            style={{ marginTop: 14 }}
-            onClick={add}
-            disabled={busy || !name.trim()}
-          >
-            Add product
-          </button>
+          <AddProduct
+            active={active}
+            products={products}
+            today={today}
+            onDone={() => setAdding(false)}
+          />
         </div>
       ) : (
         <button
@@ -146,7 +118,7 @@ export default function StackManager({
           style={{ marginBottom: 14 }}
           onClick={() => setAdding(true)}
         >
-          Add a product
+          Add something else
         </button>
       )}
 
@@ -166,5 +138,22 @@ export default function StackManager({
         </>
       )}
     </>
+  );
+}
+
+// Says when, what to look for, and whose number the date is. Never says
+// whether the product worked: that is the user's call.
+function JudgeDate({ item, today }: { item: ListedItem; today: string }) {
+  const early = tooEarlyUntil(item, today);
+  const { product } = item;
+  return (
+    <div className="muted">
+      {early
+        ? `Too early to tell until ${formatDay(early)}.`
+        : `You can judge it now, since ${formatShortDay(judgeOn(item))}.`}
+      {product
+        ? ` What to look for: ${product.judge_by} The date comes from ${product.judge_basis}.`
+        : " That’s the longest wait, because Mirror doesn’t know what it is. Pick a kind for a closer date."}
+    </div>
   );
 }

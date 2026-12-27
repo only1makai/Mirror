@@ -9,6 +9,12 @@ import { userTimeZone } from "@/lib/time-zone";
 import { DAYS_BETWEEN_PHOTOS, lastFullSession } from "@/lib/photo-week";
 import { isDue } from "@/lib/hair/ask";
 import { tipFor } from "@/lib/tips";
+import {
+  WITH_PRODUCT,
+  tooEarlyUntil,
+  withStartDay,
+  type RoutineItem,
+} from "@/lib/routine";
 import { type Log, type StackItem } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -33,7 +39,9 @@ async function TodayContent() {
       .lte("date", today),
     supabase
       .from("stack_items")
-      .select("id, product_name, schedule")
+      .select(
+        `id, product_name, schedule, started_at, created_at, ${WITH_PRODUCT}`,
+      )
       .is("ended_at", null)
       .order("created_at", { ascending: true }),
     lastFullSession(),
@@ -82,12 +90,19 @@ async function TodayContent() {
               r.taken as boolean,
             ]),
           )}
-          items={
-            (stack.data ?? []) as Pick<
-              StackItem,
-              "id" | "product_name" | "schedule"
-            >[]
-          }
+          items={withStartDay(
+            (stack.data ?? []) as unknown as (Omit<
+              RoutineItem,
+              "counted_from"
+            > &
+              Pick<StackItem, "started_at" | "created_at">)[],
+            zone,
+          ).map((i) => ({
+            id: i.id,
+            product_name: i.product_name,
+            schedule: i.schedule,
+            tooEarlyUntil: tooEarlyUntil(i, today),
+          }))}
           loggedToday={!!todayLog}
           otherDays={logs.filter((l) => l.date !== today).length}
         />

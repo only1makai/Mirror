@@ -64,8 +64,21 @@ export type StackItem = {
   category: string | null;
   started_at: string | null;
   ended_at: string | null;
-  schedule: "am" | "pm" | "both" | null;
+  schedule: Schedule | null;
+  // One of reference_products' kinds, or null for anything else the user typed.
+  product_category: string | null;
   created_at: string;
+};
+
+// 'wash' is for hair products used on wash days, which aren't daily for most
+// people, so they stay out of the morning and night lists.
+export type Schedule = "am" | "pm" | "both" | "wash";
+
+export const SCHEDULE_LABEL: Record<Schedule, string> = {
+  am: "Morning",
+  pm: "Night",
+  both: "Twice a day",
+  wash: "Wash days",
 };
 
 export const PHOTO_BUCKET = "photos";

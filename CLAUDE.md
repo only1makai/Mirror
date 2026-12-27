@@ -65,6 +65,7 @@ supabase/migrations/          0001_init (core tables, RLS, bucket), 0002_referen
                               0004_skin_change (logs.skin_change). Owner applies it before the check-in is merged.
                               0005_face_shape_not_sure (face shape may be null). Owner applies it before that PR is merged.
                               0006_haircuts (haircut rules, hair answers, past cuts). Owner applies it before that PR is merged.
+                              0007_routines (routine steps, product waiting times). Owner applies it before that PR is merged. Re-running 0002 undoes its text fixes, so run 0007 again after it.
 scripts/                      Node scripts: run-migration, verify-*, seed-compare, inventory-0b, wipe-0b,
                               otp-diagnose, gen-icons. Several touch production. See "Never".
 src/middleware.ts             Session refresh. Uses a RELATIVE import on purpose (see Conventions).
@@ -74,7 +75,7 @@ src/app/
   login/                      Email OTP sign-in
   capture/                    CaptureStudio: three-angle capture, ghost overlay, upload, lighting check
   compare/                    Side-by-side, slider, timeline scrub, PNG export
-  you/                        You: latest saved reading + product stack
+  you/                        You: about you, Your look links, care routines, product stack
   you/hair/, you/barber/      Hair card (three cuts, past cuts, keep/change/not again) and barber card
   log/, stack/                Redirects to / and /you
   reading/[sessionId]/        Reading review form + submit action (the only writer of readings)
@@ -90,6 +91,7 @@ src/lib/
   photo-week.ts               The weekly photo limit and the last complete session
   hair/                       pick (the rules, no imports), load (answers + tables), ask (the two-week question)
   tips.ts                     The fixed, sourced tip list for Today
+  routine.ts                  Care routines and "too early to tell" dates
   photos.ts, types.ts, otp.ts
 ```
 
@@ -101,6 +103,7 @@ src/lib/
 - RLS is default-deny and owner-only on every user table. One `for all` policy per table, matching `0001_init.sql`.
 - Child tables carry no `user_id`. Ownership is derived with `EXISTS` back to `sessions.user_id`, so there is one copy of "who owns this."
 - `reference_*` tables are world-readable (`for select using (true)`) and are the controlled vocabularies. Classification columns are real foreign keys into them.
+- Care advice lives in `reference_routine_steps` and `reference_products`, never in components. Every row needs a `basis` (whose advice it is) and a source link that says the same thing. Leave out anything a doctor should decide.
 - Header comment on every migration explaining what and why.
 
 **Supabase calls**

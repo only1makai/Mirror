@@ -283,6 +283,52 @@ label {
   font-size: 15px;
 }
 
+.tick-note {
+  display: block;
+}
+
+/* You: routines */
+.routine-label {
+  color: var(--text);
+  font-size: 16px;
+  font-weight: 700;
+}
+.routine-step {
+  padding: 14px 0;
+  border-bottom: 1px solid var(--border);
+}
+.routine-step:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+.routine-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+}
+.routine-step h3 {
+  margin: 0;
+  font-size: 15px;
+}
+.routine-step p {
+  margin: 4px 0;
+}
+.routine-step p:not(.muted) {
+  font-size: 15px;
+  line-height: 1.5;
+}
+.routine-step a {
+  text-decoration: underline;
+}
+.routine-more summary {
+  padding: 14px 0;
+  font-size: 15px;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
 /* Capture */
 .camera-stage {
   position: relative;

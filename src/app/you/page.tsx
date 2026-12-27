@@ -1,34 +1,72 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { loadHair, nameOf } from "@/lib/hair/load";
-import { type StackItem } from "@/lib/types";
-import StackManager from "./StackManager";
+import { dayIn } from "@/lib/day";
+import {
+  PRODUCT_COLUMNS,
+  WITH_PRODUCT,
+  withStartDay,
+  type Product,
+  type RoutineStep,
+  type TypeOption,
+} from "@/lib/routine";
+import { userTimeZone } from "@/lib/time-zone";
+import Routine from "./Routine";
+import StackManager, { type ListedItem } from "./StackManager";
 import TabBar from "@/components/TabBar";
 import LoadError from "@/components/LoadError";
 
 export const dynamic = "force-dynamic";
 
+type Named = { display_name: string } | null;
+type LatestReading = {
+  skin: Named;
+  skin_type_id: string | null;
+  skin_is_sensitive: boolean;
+};
+
 export default async function YouPage() {
   const supabase = await createClient();
 
-  const [stack, hair, latest] = await Promise.all([
+  const zone = await userTimeZone();
+  const today = dayIn(zone);
+
+  const [stack, hair, latest, steps, products, skinTypes, hairTypes] =
+    await Promise.all([
     supabase
       .from("stack_items")
-      .select("*")
+      .select(`*, ${WITH_PRODUCT}`)
       .order("created_at", { ascending: false }),
     loadHair(),
     supabase
       .from("readings")
-      .select("skin:reference_skin_types(display_name)")
+      .select(
+        "skin:reference_skin_types(display_name), " +
+          "skin_type_id, skin_is_sensitive",
+      )
       .order("created_at", { ascending: false })
       .limit(1)
       .maybeSingle(),
+    supabase.from("reference_routine_steps").select("*").order("step_order"),
+    supabase
+      .from("reference_products")
+      .select(PRODUCT_COLUMNS)
+      .not("area", "is", null)
+      .order("name"),
+    supabase.from("reference_skin_types").select("id, display_name").order("id"),
+    supabase.from("reference_hair_types").select("id, display_name").order("id"),
   ]);
 
-  const items = (stack.data ?? []) as StackItem[];
+  const routineError =
+    steps.error ?? products.error ?? skinTypes.error ?? hairTypes.error;
+  const items = withStartDay(
+    (stack.data ?? []) as unknown as Omit<ListedItem, "counted_from">[],
+    zone,
+  );
+  const active = items.filter((i) => !i.ended_at);
+  const kinds = (products.data ?? []) as Product[];
+  const reading = latest.data as LatestReading | null;
   const aboutError = hair.error ?? latest.error;
-  const skin = (latest.data as { skin: { display_name: string } | null } | null)
-    ?.skin;
   const facts =
     hair.hasReading || hair.profile
       ? [
@@ -43,7 +81,7 @@ export default async function YouPage() {
             label: "Hair type",
             value: nameOf(hair.hairTypes, hair.hairTypeId) ?? "Not set",
           },
-          { label: "Skin type", value: skin?.display_name ?? "Not set" },
+          { label: "Skin type", value: reading?.skin?.display_name ?? "Not set" },
         ]
       : [];
 
@@ -51,7 +89,7 @@ export default async function YouPage() {
     <div className="app-shell">
       <div className="container">
         <h1>You</h1>
-        <LoadError error={stack.error ?? aboutError} />
+        <LoadError error={stack.error ?? aboutError ?? routineError} />
 
         {!aboutError && (
           <>
@@ -86,10 +124,44 @@ export default async function YouPage() {
           </>
         )}
 
+        {/* Without the product list, every step would offer to add something
+            already in use, so a failed load hides this instead. */}
+        {!aboutError && !stack.error && !routineError && (
+          <>
+            <h2>Your routine</h2>
+            <p className="muted">
+              Change one thing at a time, so you can tell what worked.
+              Sunscreen is the exception: start it any time.
+            </p>
+            {(["skin", "hair"] as const).map((area) => (
+              <Routine
+                key={area}
+                area={area}
+                types={
+                  ((area === "skin" ? skinTypes : hairTypes).data ??
+                    []) as TypeOption[]
+                }
+                savedType={
+                  (area === "skin"
+                    ? reading?.skin_type_id
+                    : hair.hairTypeId) ?? null
+                }
+                isSensitive={reading?.skin_is_sensitive ?? false}
+                steps={(steps.data ?? []) as RoutineStep[]}
+                products={kinds}
+                active={active}
+                today={today}
+              />
+            ))}
+          </>
+        )}
+
         {!stack.error && (
           <StackManager
-            active={items.filter((i) => !i.ended_at)}
+            active={active}
             ended={items.filter((i) => i.ended_at)}
+            products={kinds}
+            today={today}
           />
         )}
 
