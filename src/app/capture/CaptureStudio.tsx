@@ -16,6 +16,7 @@ import {
   finalizeSession,
   discardSession,
 } from "./actions";
+import { openTimerCues, type TimerCues } from "./timer-cues";
 
 type Capture = {
   url: string;
@@ -32,6 +33,12 @@ const CHECKLIST = [
   "Neutral expression",
   "Post-shower, hair as you usually wear it",
 ];
+
+// Self-timer: long enough to walk back to the usual spot, then to turn and
+// settle for each profile.
+const TIMER_FIRST_SECONDS = 10;
+const TIMER_NEXT_SECONDS = 6;
+const TIMER_BEEP_FROM = 3;
 
 // Mean relative luminance (0–255) of a bitmap, sampled small for speed.
 function meanLuminance(canvas: HTMLCanvasElement): number {
@@ -73,6 +80,17 @@ export default function CaptureStudio({
   const [camError, setCamError] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [progress, setProgress] = useState<string>("");
+
+  // The angles the self-timer still has to take, and the seconds until the
+  // first of them. Null when it isn't running.
+  const [timer, setTimer] = useState<{ queue: Angle[]; left: number } | null>(
+    null,
+  );
+  const [timerError, setTimerError] = useState<string | null>(null);
+  const [timerShots, setTimerShots] = useState(0);
+  const cuesRef = useRef<TimerCues | null>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const timing = timer !== null;
 
   // Bumped by "Try again" and by returning to the page, to reopen the camera.
   const [cameraAttempt, setCameraAttempt] = useState(0);
@@ -134,7 +152,67 @@ export default function CaptureStudio({
     return () => document.removeEventListener("visibilitychange", onVisible);
   }, [phase]);
 
-  function shoot() {
+  useEffect(() => {
+    if (!timer) return;
+    const [target, ...rest] = timer.queue;
+    if (timer.left <= TIMER_BEEP_FROM) cuesRef.current?.tick();
+
+    const id = setTimeout(() => {
+      if (timer.left > 1) {
+        setTimer({ ...timer, left: timer.left - 1 });
+        return;
+      }
+      const live = streamRef.current
+        ?.getVideoTracks()
+        .some((t) => t.readyState === "live");
+      if (!live || !videoRef.current?.videoWidth) {
+        setTimerError("The camera wasn’t ready, so the timer stopped.");
+        setTimer(null);
+        return;
+      }
+      shoot(target);
+      cuesRef.current?.shutter();
+      setTimerShots((n) => n + 1);
+      if (rest.length > 0) {
+        setAngle(rest[0]);
+        setTimer({ queue: rest, left: TIMER_NEXT_SECONDS });
+      } else {
+        setTimer(null);
+      }
+    }, 1000);
+    return () => clearTimeout(id);
+  }, [timer]);
+
+  // One set of sounds per run, closed however the run ends.
+  useEffect(() => {
+    if (!timing) return;
+    // Leaving the app pauses the camera, so don't photograph a frozen frame.
+    function onHidden() {
+      if (document.visibilityState === "hidden") setTimer(null);
+    }
+    document.addEventListener("visibilitychange", onHidden);
+    return () => {
+      document.removeEventListener("visibilitychange", onHidden);
+      cuesRef.current?.close();
+      cuesRef.current = null;
+    };
+  }, [timing]);
+
+  // Takes this angle, then every other angle that has no photo yet.
+  const timerQueue = [
+    angle,
+    ...ANGLES.filter((a) => a !== angle && !captures[a]),
+  ];
+
+  function startTimer() {
+    cuesRef.current = openTimerCues();
+    setTimerError(null);
+    setTimer({ queue: timerQueue, left: TIMER_FIRST_SECONDS });
+    // The user is about to walk away and can't scroll the preview into view.
+    stageRef.current?.scrollIntoView({ block: "center" });
+  }
+
+  function shoot(target: Angle) {
     const video = videoRef.current;
     if (!video || !video.videoWidth) return;
     const canvas = document.createElement("canvas");
@@ -153,7 +231,7 @@ export default function CaptureStudio({
         const url = URL.createObjectURL(blob);
         setCaptures((c) => ({
           ...c,
-          [angle]: { url, blob, width: canvas.width, height: canvas.height, luminance },
+          [target]: { url, blob, width: canvas.width, height: canvas.height, luminance },
         }));
       },
       "image/jpeg",
@@ -258,7 +336,9 @@ export default function CaptureStudio({
     <div className="container">
       <h1>Capture</h1>
 
-      {lightingWarn && (
+      {/* Held back while the timer runs: it would push the preview down the
+          screen between shots, with nobody near the phone. */}
+      {lightingWarn && !timing && (
         <div className="banner warn">
           Lighting looks different from your last session (luminance shifted{" "}
           {Math.round(lightingDelta!)} pts). Move toward similar light for a
@@ -278,6 +358,7 @@ export default function CaptureStudio({
         </div>
       )}
       {saveError && <div className="banner danger">{saveError}</div>}
+      {timerError && <div className="banner danger">{timerError}</div>}
 
       <div className="angle-tabs">
         {ANGLES.map((a) => (
@@ -287,6 +368,7 @@ export default function CaptureStudio({
               captures[a] ? "done" : a === angle ? "current" : ""
             }
             onClick={() => setAngle(a)}
+            disabled={timing}
           >
             {captures[a] ? "✓ " : ""}
             {ANGLE_LABEL[a]}
@@ -294,7 +376,7 @@ export default function CaptureStudio({
         ))}
       </div>
 
-      <div className="camera-stage">
+      <div className="camera-stage" ref={stageRef}>
         {/* Stays mounted under a taken photo. Unmounting it dropped the live
             stream, so the next angle opened blank until the camera was flipped. */}
         <video
@@ -318,9 +400,16 @@ export default function CaptureStudio({
             />
           )
         )}
+        {timer && (
+          <div className="timer-count">
+            <span aria-live="polite">{ANGLE_LABEL[angle]}</span>
+            <strong role="timer">{timer.left}</strong>
+          </div>
+        )}
+        {timerShots > 0 && <div key={timerShots} className="timer-flash" />}
       </div>
 
-      {!current && (
+      {!current && !timing && (
         <div className="row" style={{ marginTop: 10 }}>
           {ghosts[angle] && (
             <button
@@ -343,7 +432,11 @@ export default function CaptureStudio({
       )}
 
       <div style={{ marginTop: 12 }}>
-        {current ? (
+        {timing ? (
+          <button className="btn secondary" onClick={() => setTimer(null)}>
+            Stop timer
+          </button>
+        ) : current ? (
           <div className="row">
             <button className="btn secondary" onClick={() => retake(angle)}>
               Retake
@@ -361,9 +454,31 @@ export default function CaptureStudio({
             })()}
           </div>
         ) : (
-          <button className="btn" onClick={shoot} disabled={!!camError}>
-            Capture {ANGLE_LABEL[angle]}
-          </button>
+          <>
+            <div className="row">
+              <button
+                className="btn"
+                onClick={() => shoot(angle)}
+                disabled={!!camError}
+              >
+                Capture {ANGLE_LABEL[angle]}
+              </button>
+              <button
+                className="btn secondary"
+                onClick={startTimer}
+                disabled={!!camError}
+              >
+                {timerQueue.length > 1
+                  ? `Timer: take ${timerQueue.length}`
+                  : "Use timer"}
+              </button>
+            </div>
+            <p className="muted" style={{ margin: "10px 0 0" }}>
+              {timerQueue.length > 1
+                ? `Prop the phone at eye level and tap the timer. You get ${TIMER_FIRST_SECONDS} seconds to step back, then ${TIMER_NEXT_SECONDS} to turn for each next photo. Turn your sound on: it beeps before each one.`
+                : `Prop the phone at eye level and tap the timer. You get ${TIMER_FIRST_SECONDS} seconds to step back. Turn your sound on: it beeps before the photo.`}
+            </p>
+          </>
         )}
       </div>
 
