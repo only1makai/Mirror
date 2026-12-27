@@ -25,6 +25,9 @@ function done(error: { message: string } | null): Result {
   revalidatePath("/you");
   revalidatePath("/you/hair");
   revalidatePath("/you/barber");
+  // These read the face shape, which can be corrected on the hair card.
+  revalidatePath("/you/beard");
+  revalidatePath("/you/glasses");
   return { ok: true };
 }
 

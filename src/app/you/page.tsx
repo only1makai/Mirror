@@ -25,6 +25,12 @@ type LatestReading = {
   skin_is_sensitive: boolean;
 };
 
+const LOOK_CARDS = [
+  { href: "/you/beard", label: "Facial hair" },
+  { href: "/you/brows", label: "Brows and lashes" },
+  { href: "/you/glasses", label: "Glasses" },
+];
+
 export default async function YouPage() {
   const supabase = await createClient();
 
@@ -121,6 +127,12 @@ export default async function YouPage() {
                 <span aria-hidden="true">›</span>
               </Link>
             )}
+            {LOOK_CARDS.map((c) => (
+              <Link key={c.href} href={c.href} className="card link-row">
+                {c.label}
+                <span aria-hidden="true">›</span>
+              </Link>
+            ))}
           </>
         )}
 

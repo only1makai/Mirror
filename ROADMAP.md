@@ -109,6 +109,14 @@ These protect what's shipped before anything new gets built on top.
   - A routine for each of the four skin and four hair types, on You. Every line names whose advice it is and links to it. Needs migration `0007`.
   - Fixes the straight hair note that said not to wash daily, and adds the missing cleansers and the missing wavy, curly and coily products.
 
+- [x] **3.8 The other Your look cards** (owner's revised plan, step 6, 2026-12-26)
+  - Facial hair asks how it grows and how often you'll trim, shows up to three styles, and asks two weeks after you start one: keep, change or not again.
+  - Brows and lashes asks nothing. Every lash tip carries its eye warning, and the database refuses one without it. Medicines go to a doctor.
+  - Glasses gives fit checks to do in a mirror, then one style line for the face shape you picked. Nothing is measured.
+  - The height note is optional, sits last on the hair card and never changes the cuts.
+  - Needs migration `0008`.
+  - Still open: the plan's own test, that the haircut loop has worked twice, needs two real haircuts.
+
 ---
 
 ## Phase 4 — Correlate (PRD §5)

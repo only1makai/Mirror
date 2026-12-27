@@ -10,6 +10,7 @@ import HairQuestions from "./HairQuestions";
 import PickCard from "./PickCard";
 import PastCuts, { VerdictQuestion } from "./PastCuts";
 import FaceShapeAnswer from "./FaceShapeAnswer";
+import HeightNote from "./HeightNote";
 
 export const dynamic = "force-dynamic";
 
@@ -117,6 +118,8 @@ async function HairContent() {
         cuts={hair.cuts.map(({ id, display_name }) => ({ id, display_name }))}
         today={today}
       />
+
+      <HeightNote />
     </>
   );
 }

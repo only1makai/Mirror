@@ -596,6 +596,22 @@ label {
   margin-top: 16px;
 }
 
+/* Your look tips */
+.card > .routine-step:first-child {
+  padding-top: 0;
+}
+.tip-kind {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+.routine-step .eye-warning {
+  margin: 8px 0;
+  padding: 8px 12px;
+  border-left: 3px solid var(--danger);
+  background: var(--surface-2);
+}
+
 /* Barber card: read across a chair, at arm's length */
 .barber-words {
   margin: 0;

@@ -66,6 +66,7 @@ supabase/migrations/          0001_init (core tables, RLS, bucket), 0002_referen
                               0005_face_shape_not_sure (face shape may be null). Owner applies it before that PR is merged.
                               0006_haircuts (haircut rules, hair answers, past cuts). Owner applies it before that PR is merged.
                               0007_routines (routine steps, product waiting times). Owner applies it before that PR is merged. Re-running 0002 undoes its text fixes, so run 0007 again after it.
+                              0008_look_cards (facial hair, brow, lash, glasses and height advice, plus answers). Owner applies it before that PR is merged.
 scripts/                      Node scripts: run-migration, verify-*, seed-compare, inventory-0b, wipe-0b,
                               otp-diagnose, gen-icons. Several touch production. See "Never".
 src/middleware.ts             Session refresh. Uses a RELATIVE import on purpose (see Conventions).
@@ -77,6 +78,7 @@ src/app/
   compare/                    Side-by-side, slider, timeline scrub, PNG export
   you/                        You: about you, Your look links, care routines, product stack
   you/hair/, you/barber/      Hair card (three cuts, past cuts, keep/change/not again) and barber card
+  you/beard/, brows/, glasses/  The other Your look cards. Their saves are in you/look-actions.ts
   log/, stack/                Redirects to / and /you
   reading/[sessionId]/        Reading review form + submit action (the only writer of readings)
   api/readings/suggest/       Vision route: returns a draft, writes nothing
@@ -90,6 +92,7 @@ src/lib/
   day.ts, time-zone.ts        Calendar days in the user's own time zone, never UTC
   photo-week.ts               The weekly photo limit and the last complete session
   hair/                       pick (the rules, no imports), load (answers + tables), ask (the two-week question)
+  look/                       beard (the rules, type imports only), load (tips + answers), ask (the two-week question)
   tips.ts                     The fixed, sourced tip list for Today
   routine.ts                  Care routines and "too early to tell" dates
   photos.ts, types.ts, otp.ts

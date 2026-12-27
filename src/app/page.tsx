@@ -8,6 +8,7 @@ import { addDays, dayIn, daysBetween, formatDay } from "@/lib/day";
 import { userTimeZone } from "@/lib/time-zone";
 import { DAYS_BETWEEN_PHOTOS, lastFullSession } from "@/lib/photo-week";
 import { isDue } from "@/lib/hair/ask";
+import { isTrialDue } from "@/lib/look/ask";
 import { tipFor } from "@/lib/tips";
 import {
   WITH_PRODUCT,
@@ -31,7 +32,7 @@ async function TodayContent() {
   const zone = await userTimeZone();
   const today = dayIn(zone);
 
-  const [week, stack, lastSession, haircut] = await Promise.all([
+  const [week, stack, lastSession, haircut, beard] = await Promise.all([
     supabase
       .from("logs")
       .select("*")
@@ -49,6 +50,13 @@ async function TodayContent() {
       .from("haircuts")
       .select("cut_on, verdict")
       .order("cut_on", { ascending: false })
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+    supabase
+      .from("beard_trials")
+      .select("started_on, verdict")
+      .order("started_on", { ascending: false })
       .order("created_at", { ascending: false })
       .limit(1)
       .maybeSingle(),
@@ -77,7 +85,11 @@ async function TodayContent() {
         <span className="muted">{formatDay(today)}</span>
       </div>
 
-      <LoadError error={checkInError ?? lastSession.error ?? haircut.error} />
+      <LoadError
+        error={
+          checkInError ?? lastSession.error ?? haircut.error ?? beard.error
+        }
+      />
 
       {!checkInError && (
         <CheckIn
@@ -126,6 +138,13 @@ async function TodayContent() {
       {isDue(haircut.data, today) && (
         <Link href="/you/hair" className="card link-row">
           How did your haircut turn out?
+          <span aria-hidden="true">›</span>
+        </Link>
+      )}
+
+      {isTrialDue(beard.data, today) && (
+        <Link href="/you/beard" className="card link-row">
+          How is your facial hair working out?
           <span aria-hidden="true">›</span>
         </Link>
       )}
