@@ -76,13 +76,15 @@ These protect what's shipped before anything new gets built on top.
 
 ## Phase 3 — PRD gaps in shipped features
 
-- [ ] **3.1 Stack: "Changed something?" confound warning** (PRD §4)
+- [x] **3.1 Stack: "Changed something?" confound warning** (PRD §4)
   - Adding a product while another product started within the last 6 weeks shows a one-line warning that the new product confounds the earlier one.
   - Warning only; it never blocks the add.
+  - Built with each product's own waiting time instead of a flat 6 weeks, and compared within skin or within hair. Sunscreen never warns.
 
-- [ ] **3.2 Stack: signal-delay notice** (PRD §4)
+- [x] **3.2 Stack: signal-delay notice** (PRD §4)
   - First, check whether anything already tells the user skincare takes ~6–12 weeks to show; report what you find.
   - If absent, each stack item younger than 6 weeks shows "too early to judge" copy. No numbers about effectiveness.
+  - Finding: nothing told the user before this. Every product now shows the date it can be judged, on You and on Today.
 
 - [x] **3.3 Capture frequency soft cap** (PRD v1.2, marked "keep in scope")
   - Starting a new capture session before N days since the last one shows a block with the date it reopens. Log stays open daily.
@@ -96,6 +98,10 @@ These protect what's shipped before anything new gets built on top.
 - [x] **3.5 "Not sure" for face shape, and better distance advice** (owner's revised plan, 2026-12-26)
   - A reading can be saved with "Not sure" as the face shape. Needs migration `0005`.
   - The photo checklist says to step back from arm's length if possible and keep the same distance every week.
+
+- [x] **3.6 Hair care and skincare routines** (owner's revised plan, step 5, 2026-12-26)
+  - A routine for each of the four skin and four hair types, on You. Every line names whose advice it is and links to it. Needs migration `0007`.
+  - Fixes the straight hair note that said not to wash daily, and adds the missing cleansers and the missing wavy, curly and coily products.
 
 ---
 

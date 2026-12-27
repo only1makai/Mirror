@@ -28,6 +28,15 @@ export function daysBetween(from: string, to: string): number {
   );
 }
 
+// Shorter, for a date inside a line of text: "Feb 7".
+export function formatShortDay(day: string): string {
+  return new Intl.DateTimeFormat("en-US", {
+    timeZone: "UTC",
+    month: "short",
+    day: "numeric",
+  }).format(new Date(`${day}T12:00:00Z`));
+}
+
 export function formatDay(day: string): string {
   return new Intl.DateTimeFormat("en-US", {
     timeZone: "UTC",
