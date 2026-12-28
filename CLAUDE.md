@@ -69,7 +69,8 @@ supabase/migrations/          0001_init (core tables, RLS, bucket), 0002_referen
                               0006_haircuts (haircut rules, hair answers, past cuts). Owner applies it before that PR is merged.
                               0007_routines (routine steps, product waiting times). Owner applies it before that PR is merged. Re-running 0002 undoes its text fixes, so run 0007 again after it.
                               0008_look_cards (facial hair, brow, lash, glasses and height advice, plus answers). Owner applies it before that PR is merged.
-                              0009_reading_attempts (cap on paid readings). Applied to production. 0010 is reserved for the tester switch.
+                              0009_reading_attempts (cap on paid readings). Applied to production.
+                              0010_testers (people the owner lets past the weekly limits). Run again if 0009 is ever re-run.
                               0011_goals (goals, and which products are fine to start close to an event). Owner applies it, after 0007, before that PR is merged.
 scripts/                      Node scripts: run-migration, verify-*, seed-compare, inventory-0b, wipe-0b,
                               otp-diagnose, gen-icons. Several touch production. See "Never".
