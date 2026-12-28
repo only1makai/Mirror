@@ -3,7 +3,12 @@ import { createClient } from "@/lib/supabase/server";
 import { loadVocabularies } from "@/lib/vision/reference";
 import { ImagePrepError, prepareSessionImages } from "@/lib/vision/images";
 import { ModelError, requestSuggestion } from "@/lib/vision/suggest";
-import { MissingKeyError, READING_MODEL_VERSION } from "@/lib/anthropic";
+import { claimReadingAttempt, ReadingLimitError } from "@/lib/vision/limit";
+import {
+  getAnthropic,
+  MissingKeyError,
+  READING_MODEL_VERSION,
+} from "@/lib/anthropic";
 import type { SuggestResponse, SuggestStage } from "@/lib/types";
 
 // Node runtime, not edge: sharp is a native binary.
@@ -20,7 +25,8 @@ function fail(stage: SuggestStage, message: string, status: number) {
   );
 }
 
-// Returns a suggestion. Writes nothing. Every path out of here either hands
+// Returns a suggestion. Its only write is one row counting the attempt; nothing
+// about the photos or the answer is stored. Every path out of here either hands
 // back a validated draft or an error the form can render — a reading row is
 // only ever created by the user submitting the form.
 export async function POST(request: Request) {
@@ -60,6 +66,10 @@ export async function POST(request: Request) {
       prepareSessionImages(sessionId),
     ]);
 
+    // A missing key is a setup problem and must not use up anyone's attempts.
+    getAnthropic();
+    await claimReadingAttempt(sessionId);
+
     const suggestion = await requestSuggestion(images, vocab);
 
     return NextResponse.json<SuggestResponse>({
@@ -70,6 +80,11 @@ export async function POST(request: Request) {
   } catch (e) {
     if (e instanceof ImagePrepError) return fail("images", e.message, 502);
     if (e instanceof MissingKeyError) return fail("setup", e.message, 503);
+    if (e instanceof ReadingLimitError) {
+      return e.reached
+        ? fail("limit", e.message, 429)
+        : fail("server", e.message, 503);
+    }
     if (e instanceof ModelError) return fail("model", e.message, 502);
     return fail(
       "server",

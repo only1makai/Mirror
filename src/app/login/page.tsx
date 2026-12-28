@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { OTP_LENGTH } from "@/lib/otp";
+import { clearDraft } from "@/lib/reading-draft";
 import { sendCode, verifyCode } from "./actions";
 
 // The server never answered, so there is no error of its own to show.
@@ -18,6 +19,10 @@ export default function LoginPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [resent, setResent] = useState(false);
+
+  // Signing out ends here. An unsaved reading describes someone's face, so it
+  // shouldn't wait in the browser for whoever signs in next.
+  useEffect(clearDraft, []);
 
   async function submitEmail(e: React.FormEvent) {
     e.preventDefault();
