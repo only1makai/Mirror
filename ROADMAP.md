@@ -56,6 +56,9 @@ These protect what's shipped before anything new gets built on top.
   - At most 2 per set of photos, 4 per person in 7 days and 100 for everyone in 30 days. Needs migration `0009`, before the Claude key is added.
   - Leaving an unsaved reading and coming back on the same device doesn't call Claude again.
 
+- [x] **1.6 Let testers past the weekly reading limit** (owner request, 2026-12-28)
+  - The owner adds a friend's email to the `testers` table in the Supabase dashboard. They skip the 4 in 7 days; 2 per set of photos and 100 for everyone still apply. Needs migration `0010`.
+
 ---
 
 ## Phase 2 — Readings in production
