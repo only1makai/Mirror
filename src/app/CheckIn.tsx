@@ -179,6 +179,11 @@ export default function CheckIn({
             </button>
           ))}
         </div>
+        {skin === "worse" && (
+          <p style={{ margin: "12px 0 0", fontSize: 15 }}>
+            <Link href="/spot">Is it a pimple? See what to do tonight</Link>
+          </p>
+        )}
       </div>
 
       <div className="card">

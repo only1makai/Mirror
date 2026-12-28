@@ -73,6 +73,7 @@ supabase/migrations/          0001_init (core tables, RLS, bucket), 0002_referen
                               0010_testers (people the owner lets past the weekly limits). Run again if 0009 is ever re-run.
                               0011_goals (goals, and which products are fine to start close to an event). Owner applies it, after 0007, before that PR is merged.
                               0012_routine_effort (the Simple, Standard or Extra setting and its steps). Owner applies it, after 0007 and 0011, before that PR is merged.
+                              0017_spot_check (advice for one pimple, and the spots people asked to be reminded about). Owner applies it, after 0013, before that PR is merged.
 scripts/                      Node scripts: run-migration, verify-*, seed-compare, inventory-0b, wipe-0b,
                               otp-diagnose, gen-icons. Several touch production. See "Never".
 src/middleware.ts             Session refresh. Uses a RELATIVE import on purpose (see Conventions).
@@ -82,6 +83,7 @@ src/app/
   goal/                       What you're getting ready for: the plan, change of plans, and the look back after the day
   login/                      Email OTP sign-in
   capture/                    CaptureStudio: three-angle capture, ghost overlay, upload, lighting check
+  spot/                       Spot check: a few questions about one pimple, what to do tonight, one follow-up (rules in src/lib/spot.ts)
   compare/                    Side-by-side, slider, timeline scrub, PNG export
   you/                        You: about you, Your look links, care routines, product stack
   you/hair/, you/barber/      Hair card (three cuts, past cuts, keep/change/not again) and barber card
@@ -103,6 +105,7 @@ src/lib/
   goal.ts, goal-load.ts       Goals: the plan that works back from a date (the rules, type imports only besides day.ts), and the current goal
   tips.ts                     The fixed, sourced tip list for Today
   routine.ts                  Care routines, which steps each setting shows, and "too early to tell" dates
+  spot.ts                     Spot check: which advice fits the answers, and when to ask again (the rules, no model, no photo)
   photos.ts, types.ts, otp.ts
 ```
 
@@ -116,6 +119,7 @@ src/lib/
 - A new user table also needs its `_code_only` restrictive policy and, if one account can add many rows, a `limit_rows` trigger. Copy both from `0013_limits.sql`. Free text needs a length check.
 - `reference_*` tables are world-readable (`for select using (true)`) and are the controlled vocabularies. Classification columns are real foreign keys into them.
 - Care advice lives in `reference_routine_steps` and `reference_products`, never in components. Every row needs a `basis` (whose advice it is) and a source link that says the same thing. Leave out anything a doctor should decide.
+- Spot check advice is rows in `reference_spot_advice`, each with its evidence, risk, source and the day it was checked. Change `checked_on` only after reading the page again.
 - Header comment on every migration explaining what and why.
 
 **Supabase calls**
@@ -160,6 +164,7 @@ src/lib/
 | Face shape needs an answer, and "Not sure" is one | Stored as a null `face_shape_primary_id` with a null source (`0005`). A forced guess would be treated as fact by everything built on it. The form still blocks an unanswered question. |
 | A goal names an event, never something to fix, and its plan comes from the date only | Dates can feed worry about looks. So there is no "percent ready", no body or weight goal, no extra photos near the day, and the look back counts days and steps, not looks (`0011_goals`). |
 | Everyone starts on the Simple routine, and only the user changes it | The setting adds steps, never stronger products, and shows one treatment for the thing the user picked, never something read from a photo. Going down never removes what's in use (`0012_routine_effort`). |
+| Spot check never names a condition, and warning signs only lead to a doctor | The user says it's a pimple. Deep or painful always shows the dermatologist first; fever, spreading, near the eye or not healing shows no home tips, and the database refuses one (`0017_spot_check`). It gives a time range, never a date or a picture of it healing, and asks about a spot at most twice, weeks apart. |
 | Haircut picks are fixed rules over `reference_haircuts` and `reference_haircut_advice` | The owner edits the rows; no model is involved, so the same answers give the same picks. Hair rules cuts out, a cut the user kept goes first, face shape only reorders. Never rank, tier or score a cut. |
 | A face shape corrected on the hair card beats a later suggested one | Stored on `hair_profiles`. Only a shape the user picks by hand on a later scan replaces it. |
 | Photos open once every 7 calendar days | Weekly change is the signal; more checking adds none. `DAYS_BETWEEN_PHOTOS` in `src/lib/photo-week.ts`, checked by the page and again on save. |

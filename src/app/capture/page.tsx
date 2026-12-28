@@ -59,6 +59,10 @@ async function PhotosDone({
           <span aria-hidden="true">›</span>
         </Link>
       )}
+      <Link href="/spot" className="card link-row">
+        A pimple showed up? Check one spot
+        <span aria-hidden="true">›</span>
+      </Link>
       <Link href="/compare" className="card link-row">
         See your progress
         <span aria-hidden="true">›</span>

@@ -149,6 +149,14 @@ These protect what's shipped before anything new gets built on top.
   - Needs migration `0012`, after `0007` and `0011`.
   - Not built: asking about age, pregnancy, allergies or skin conditions. The acne gel's own warning still shows before it is added. How teens are handled is the owner's call (Q16).
 
+- [x] **3.14 Spot check, without AI** (step 5 of the owner's revised plan, 2026-12-28)
+  - For one pimple: a few taps, then what to do tonight, about how long it could last, how to avoid a mark, and what's new on the skin lately. On Scan, and on Today after a "Worse" tap.
+  - Fever, spreading, near the eye or not healing only ever leads to a doctor. Deep or painful always shows the dermatologist first.
+  - It swaps the acne gel for "leave it alone" with sensitive skin or another acne treatment in use, and warns about a first try close to an event.
+  - Asking for a reminder saves the spot. Today asks a week later, once more at four weeks if it's still there, and never again.
+  - Needs migration `0017`, after `0013`.
+  - Not built: the close-up photo and its reading, which need the Claude key and their own small count inside the monthly limit.
+
 ---
 
 ## Phase 4 — Correlate (PRD §5)
