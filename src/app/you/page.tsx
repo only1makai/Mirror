@@ -4,15 +4,18 @@ import { loadHair, nameOf } from "@/lib/hair/load";
 import { dayIn } from "@/lib/day";
 import { loadGoal, upcoming } from "@/lib/goal-load";
 import {
+  GENTLE_START,
   PRODUCT_COLUMNS,
   WITH_PRODUCT,
   withStartDay,
+  type Habit,
   type Product,
+  type RoutineSettings,
   type RoutineStep,
   type TypeOption,
 } from "@/lib/routine";
 import { userTimeZone } from "@/lib/time-zone";
-import Routine from "./Routine";
+import RoutineSection from "./RoutineSection";
 import StackManager, { type ListedItem } from "./StackManager";
 import TabBar from "@/components/TabBar";
 import LoadError from "@/components/LoadError";
@@ -38,8 +41,17 @@ export default async function YouPage() {
   const zone = await userTimeZone();
   const today = dayIn(zone);
 
-  const [stack, hair, latest, steps, products, skinTypes, hairTypes, current] =
-    await Promise.all([
+  const [
+    stack,
+    hair,
+    latest,
+    steps,
+    products,
+    skinTypes,
+    hairTypes,
+    current,
+    settings,
+  ] = await Promise.all([
     supabase
       .from("stack_items")
       .select(`*, ${WITH_PRODUCT}`)
@@ -58,11 +70,15 @@ export default async function YouPage() {
     supabase
       .from("reference_products")
       .select(PRODUCT_COLUMNS)
-      .not("area", "is", null)
+      .or("area.not.is.null,is_habit.is.true")
       .order("name"),
     supabase.from("reference_skin_types").select("id, display_name").order("id"),
     supabase.from("reference_hair_types").select("id, display_name").order("id"),
     loadGoal(),
+    supabase
+      .from("routine_settings")
+      .select("effort, helps_with")
+      .maybeSingle(),
   ]);
 
   const routineError =
@@ -70,14 +86,16 @@ export default async function YouPage() {
     products.error ??
     skinTypes.error ??
     hairTypes.error ??
-    current.error;
+    current.error ??
+    settings.error;
   const event = upcoming(current.goal, today);
   const items = withStartDay(
     (stack.data ?? []) as unknown as Omit<ListedItem, "counted_from">[],
     zone,
   );
   const active = items.filter((i) => !i.ended_at);
-  const kinds = (products.data ?? []) as Product[];
+  const allKinds = (products.data ?? []) as (Product | Habit)[];
+  const kinds = allKinds.filter((k): k is Product => !k.is_habit);
   const reading = latest.data as LatestReading | null;
   const aboutError = hair.error ?? latest.error;
   const facts =
@@ -152,27 +170,27 @@ export default async function YouPage() {
               Change one thing at a time, so you can tell what worked.
               Sunscreen is the exception: start it any time.
             </p>
-            {(["skin", "hair"] as const).map((area) => (
-              <Routine
-                key={area}
-                area={area}
-                types={
-                  ((area === "skin" ? skinTypes : hairTypes).data ??
-                    []) as TypeOption[]
-                }
-                savedType={
-                  (area === "skin"
-                    ? reading?.skin_type_id
-                    : hair.hairTypeId) ?? null
-                }
-                isSensitive={reading?.skin_is_sensitive ?? false}
-                steps={(steps.data ?? []) as RoutineStep[]}
-                products={kinds}
-                active={active}
-                event={event}
-                today={today}
-              />
-            ))}
+            <RoutineSection
+              saved={(settings.data as RoutineSettings | null) ?? GENTLE_START}
+              areas={[
+                {
+                  area: "skin",
+                  types: (skinTypes.data ?? []) as TypeOption[],
+                  savedType: reading?.skin_type_id ?? null,
+                },
+                {
+                  area: "hair",
+                  types: (hairTypes.data ?? []) as TypeOption[],
+                  savedType: hair.hairTypeId ?? null,
+                },
+              ]}
+              isSensitive={reading?.skin_is_sensitive ?? false}
+              steps={(steps.data ?? []) as RoutineStep[]}
+              kinds={allKinds}
+              active={active}
+              event={event}
+              today={today}
+            />
           </>
         )}
 

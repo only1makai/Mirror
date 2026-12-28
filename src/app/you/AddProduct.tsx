@@ -44,12 +44,17 @@ export default function AddProduct({
   // with it, so an earlier start date clears the warning.
   const clash = stillJudging(active, product, today);
   const warn = clash && started >= clash.counted_from ? clash : null;
+  const warnUntil = warn && judgeOn(warn);
   const start = started || today;
   const tooClose = !!event && tooCloseToStart(product, start, event.on);
   const wait = !!warn || tooClose;
   const judged = judgeOn({ product, counted_from: start });
   const judgedLate =
-    !!event && !tooClose && !product?.never_wait && judged > event.on;
+    !!event &&
+    !tooClose &&
+    !product?.never_wait &&
+    !!judged &&
+    judged > event.on;
 
   async function add() {
     setBusy(true);
@@ -145,10 +150,10 @@ export default function AddProduct({
         <div className="banner warn">{product.safety_warning}</div>
       )}
       {/* When both apply, the event is the reason that matters more. */}
-      {warn && !tooClose && (
+      {warn && warnUntil && !tooClose && (
         <div className="banner warn" role="status">
           You’re still finding out what {warn.product_name} does. Wait until{" "}
-          {formatDay(judgeOn(warn))}, or you won’t know which one made the
+          {formatDay(warnUntil)}, or you won’t know which one made the
           difference.
         </div>
       )}
@@ -160,7 +165,7 @@ export default function AddProduct({
           it for after.
         </div>
       )}
-      {event && judgedLate && (
+      {event && judged && judgedLate && (
         <p className="muted">
           You can judge it from {formatShortDay(judged)}, which is after{" "}
           {event.name}.
