@@ -1,0 +1,58 @@
+import "server-only";
+import { createClient } from "@/lib/supabase/server";
+import {
+  GENTLE_START,
+  PRODUCT_COLUMNS,
+  type RoutineSettings,
+  type RoutineStep,
+} from "@/lib/routine";
+import type { TipCard } from "@/lib/tip-cards";
+import type { WeekAnswer } from "@/lib/one-thing";
+
+export async function loadCards() {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("reference_tip_cards")
+    .select(
+      "id, topic, verdict, title, tip, claim, evidence, timing, risk, basis, " +
+        "source_url, evidence_url, checked_on, is_daily, offer_when, " +
+        `week_order, covered_by, product:reference_products(${PRODUCT_COLUMNS})`,
+    )
+    .eq("is_offered", true)
+    .order("card_order")
+    .order("id");
+  return { cards: (data ?? []) as unknown as TipCard[], error };
+}
+
+// What the weekly pick needs beyond what Today already loads.
+export async function loadForOneThing() {
+  const supabase = await createClient();
+  const [answers, settings, reading, treatments] = await Promise.all([
+    supabase.from("weekly_answers").select("session_id, card_id, answer"),
+    supabase
+      .from("routine_settings")
+      .select("effort, helps_with")
+      .maybeSingle(),
+    supabase
+      .from("readings")
+      .select("skin_type_id, skin_is_sensitive")
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+    supabase
+      .from("reference_routine_steps")
+      .select("*")
+      .eq("area", "skin")
+      .not("helps_with", "is", null)
+      .order("step_order"),
+  ]);
+  return {
+    answers: (answers.data ?? []) as WeekAnswer[],
+    settings: (settings.data as RoutineSettings | null) ?? GENTLE_START,
+    skinTypeId: (reading.data?.skin_type_id ?? null) as string | null,
+    isSensitive: !!reading.data?.skin_is_sensitive,
+    treatments: (treatments.data ?? []) as RoutineStep[],
+    error:
+      answers.error ?? settings.error ?? reading.error ?? treatments.error,
+  };
+}

@@ -348,11 +348,29 @@ label {
 .effort legend + * {
   clear: both;
 }
+.one-thing-line {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+}
 .routine-more summary {
   padding: 14px 0;
   font-size: 15px;
   line-height: 1.4;
   cursor: pointer;
+}
+
+/* Tip cards */
+.tip-alone {
+  padding: 0;
+  border: none;
+}
+.tip-date {
+  display: block;
+}
+.tip-more summary {
+  padding: 12px 0;
+  font-size: 13px;
 }
 
 /* Capture */

@@ -149,6 +149,13 @@ These protect what's shipped before anything new gets built on top.
   - Needs migration `0012`, after `0007` and `0011`.
   - Not built: asking about age, pregnancy, allergies or skin conditions. The acne gel's own warning still shows before it is added. How teens are handled is the owner's call (Q16).
 
+- [x] **3.13 Tip cards and One thing this week** (step 4 of the owner's revised plan, 2026-12-28)
+  - Every tip on Today comes from a card with a verdict, the evidence, how long it takes, what to watch for, a source and the day it was checked. The database refuses a card without them. All of them are listed on All tips.
+  - After each scan, Today suggests one change: a missing basic, the treatment the user asked for, or a habit. "I'll do it" keeps it for the week, and "Show another" moves on. It never looks at the photos.
+  - It suggests nothing new for skin while another product is being judged, after a rough week, or close to an event.
+  - Needs migration `0016`, after `0012`.
+  - Still open: the older tips on Your look and in the routines have a source and a basis, but no risk line, verdict or checked date yet.
+
 ---
 
 ## Phase 4 — Correlate (PRD §5)

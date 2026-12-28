@@ -14,6 +14,7 @@ import {
   type RoutineStep,
   type TypeOption,
 } from "@/lib/routine";
+import { lastFullSession } from "@/lib/photo-week";
 import { userTimeZone } from "@/lib/time-zone";
 import RoutineSection from "./RoutineSection";
 import StackManager, { type ListedItem } from "./StackManager";
@@ -51,6 +52,7 @@ export default async function YouPage() {
     hairTypes,
     current,
     settings,
+    lastScan,
   ] = await Promise.all([
     supabase
       .from("stack_items")
@@ -79,8 +81,13 @@ export default async function YouPage() {
       .from("routine_settings")
       .select("effort, helps_with")
       .maybeSingle(),
+    lastFullSession(),
   ]);
 
+  // Saving a scan lands here, and the pick it brings is on Today.
+  const scannedToday =
+    !!lastScan.session &&
+    dayIn(zone, new Date(lastScan.session.captured_at)) === today;
   const routineError =
     steps.error ??
     products.error ??
@@ -120,7 +127,16 @@ export default async function YouPage() {
     <div className="app-shell">
       <div className="container">
         <h1>You</h1>
-        <LoadError error={stack.error ?? aboutError ?? routineError} />
+        <LoadError
+          error={stack.error ?? aboutError ?? routineError ?? lastScan.error}
+        />
+
+        {scannedToday && (
+          <Link href="/" className="card link-row">
+            See your one thing this week
+            <span aria-hidden="true">›</span>
+          </Link>
+        )}
 
         {!aboutError && (
           <>
