@@ -507,6 +507,42 @@ label {
   object-fit: cover;
 }
 
+.dated-photo {
+  margin: 0;
+  font-size: 14px;
+}
+.dated-photo figcaption {
+  padding: 6px 2px 0;
+}
+.inline-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 14px;
+}
+.day-counts {
+  width: 100%;
+  margin-top: 14px;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.day-counts caption {
+  padding-bottom: 4px;
+  text-align: left;
+  font-weight: 600;
+}
+.day-counts th,
+.day-counts td {
+  padding: 8px 8px 8px 0;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  font-weight: 400;
+}
+.day-counts thead th {
+  color: var(--muted);
+  font-size: 13px;
+}
+
 /* A row of choices, one picked */
 .scale {
   display: flex;

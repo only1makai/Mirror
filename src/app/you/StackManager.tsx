@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { formatDay, formatShortDay } from "@/lib/day";
 import {
@@ -9,6 +10,7 @@ import {
   type Product,
   type RoutineItem,
 } from "@/lib/routine";
+import { VERDICT_SAID, canJudge, isReady } from "@/lib/working";
 import { SCHEDULE_LABEL, type StackItem } from "@/lib/types";
 import type { UpcomingEvent } from "@/lib/goal-load";
 import AddProduct, { KindOptions } from "./AddProduct";
@@ -77,6 +79,16 @@ export default function StackManager({
                     .join(" · ")}
                 </div>
                 <JudgeDate item={s} today={today} />
+                {canJudge(s) && isReady(s, today) && (
+                  <Link
+                    href={`/compare/working/${s.id}`}
+                    className="inline-link"
+                  >
+                    {s.verdict
+                      ? `You said ${VERDICT_SAID[s.verdict]}`
+                      : "Is it working?"}
+                  </Link>
+                )}
                 {!s.product && (
                   <select
                     className="select"

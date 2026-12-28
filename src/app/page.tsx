@@ -12,14 +12,11 @@ import { userTimeZone } from "@/lib/time-zone";
 import { DAYS_BETWEEN_PHOTOS, lastFullSession } from "@/lib/photo-week";
 import { isDue } from "@/lib/hair/ask";
 import { isTrialDue } from "@/lib/look/ask";
+import { askAbout } from "@/lib/working";
+import { TRACKED_COLUMNS, asTracked } from "@/lib/working-load";
 import { tipFor } from "@/lib/tips";
-import {
-  WITH_PRODUCT,
-  tooEarlyUntil,
-  withStartDay,
-  type RoutineItem,
-} from "@/lib/routine";
-import { type Log, type StackItem } from "@/lib/types";
+import { tooEarlyUntil } from "@/lib/routine";
+import { type Log } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
@@ -67,9 +64,7 @@ async function TodayContent() {
       .lte("date", today),
     supabase
       .from("stack_items")
-      .select(
-        `id, product_name, schedule, started_at, created_at, ${WITH_PRODUCT}`,
-      )
+      .select(TRACKED_COLUMNS)
       .is("ended_at", null)
       .order("created_at", { ascending: true }),
     lastFullSession(),
@@ -104,6 +99,8 @@ async function TodayContent() {
   // would save it that way. Show the error on its own instead.
   const checkInError = week.error ?? stack.error ?? ticks.error;
   const tip = tipFor(today);
+  const items = asTracked(stack.data, zone);
+  const toJudge = askAbout(items, today);
   const captured = lastSession.session?.captured_at;
 
   return (
@@ -141,14 +138,7 @@ async function TodayContent() {
               r.taken as boolean,
             ]),
           )}
-          items={withStartDay(
-            (stack.data ?? []) as unknown as (Omit<
-              RoutineItem,
-              "counted_from"
-            > &
-              Pick<StackItem, "started_at" | "created_at">)[],
-            zone,
-          ).map((i) => ({
+          items={items.map((i) => ({
             id: i.id,
             product_name: i.product_name,
             schedule: i.schedule,
@@ -178,6 +168,18 @@ async function TodayContent() {
       {!current.error && current.asked && !current.goal && (
         <Link href="/goal" className="card link-row">
           Pick something to get ready for
+          <span aria-hidden="true">›</span>
+        </Link>
+      )}
+
+      {toJudge && (
+        <Link href={`/compare/working/${toJudge.id}`} className="card link-row">
+          <span>
+            Is {toJudge.product_name} working?
+            <span className="muted tick-note">
+              See your photos from before and now.
+            </span>
+          </span>
           <span aria-hidden="true">›</span>
         </Link>
       )}

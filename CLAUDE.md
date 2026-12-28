@@ -73,6 +73,7 @@ supabase/migrations/          0001_init (core tables, RLS, bucket), 0002_referen
                               0010_testers (people the owner lets past the weekly limits). Run again if 0009 is ever re-run.
                               0011_goals (goals, and which products are fine to start close to an event). Owner applies it, after 0007, before that PR is merged.
                               0012_routine_effort (the Simple, Standard or Extra setting and its steps). Owner applies it, after 0007 and 0011, before that PR is merged.
+                              0018_product_verdicts (the answer to "Is this working?"). Owner applies it, after 0007, before that PR is merged.
 scripts/                      Node scripts: run-migration, verify-*, seed-compare, inventory-0b, wipe-0b,
                               otp-diagnose, gen-icons. Several touch production. See "Never".
 src/middleware.ts             Session refresh. Uses a RELATIVE import on purpose (see Conventions).
@@ -83,6 +84,7 @@ src/app/
   login/                      Email OTP sign-in
   capture/                    CaptureStudio: three-angle capture, ghost overlay, upload, lighting check
   compare/                    Side-by-side, slider, timeline scrub, PNG export
+  compare/working/            "Is this working?": photos from before a product and now, and the user's answer
   you/                        You: about you, Your look links, care routines, product stack
   you/hair/, you/barber/      Hair card (three cuts, past cuts, keep/change/not again) and barber card
   you/beard/, brows/, glasses/  The other Your look cards. Their saves are in you/look-actions.ts
@@ -103,6 +105,7 @@ src/lib/
   goal.ts, goal-load.ts       Goals: the plan that works back from a date (the rules, type imports only besides day.ts), and the current goal
   tips.ts                     The fixed, sourced tip list for Today
   routine.ts                  Care routines, which steps each setting shows, and "too early to tell" dates
+  working.ts, working-load.ts "Is this working?" (the rules), and the photos and check-ins it reads
   photos.ts, types.ts, otp.ts
 ```
 
@@ -169,6 +172,7 @@ src/lib/
 | Delete means delete, Storage objects first, then rows | Reset face history removes photos before session rows, so a failure leaves orphaned metadata rather than photos the user believes are gone. |
 | Skin "sensitive" is a per-reading flag, not a fifth skin type | Sensitivity co-occurs with any base type. |
 | Correlate shows observations, not causal claims, and is gated on data volume | n=1, uncontrolled, confounded. |
+| Mirror lines up before and now, and the user says if a product works | A photo pair or a count of taps can't show what caused a change, so the page never gives a verdict, a percentage or a trend. Taps show only with four weeks on both sides (`0018_product_verdicts`). |
 | Mirror Toy never grows a number | Stated in the PRD as the feature request to reject. |
 | PWA, no native app | Ships faster; `getUserMedia` is enough. |
 
