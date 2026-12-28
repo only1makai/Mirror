@@ -14,7 +14,8 @@
 --
 -- No RLS policy and no grants, like reading_attempts: the app has no way to
 -- read or change this list, so nobody can add themselves. Only the dashboard,
--- or SQL run by the owner, can.
+-- or SQL run by the owner, can. All the app can ask is is_tester(): whether the
+-- person signed in is on it.
 --
 -- Needs 0009 first. It can be applied before or after 0004 to 0008.
 -- Changes no existing table. Safe to re-run. Re-running 0009 later would put
@@ -28,6 +29,27 @@ create table if not exists public.testers (
 
 alter table public.testers enable row level security;
 revoke all on public.testers from anon, authenticated;
+
+-- Whether the person signed in is a tester. It takes no input, so it can't be
+-- used to look up anyone else. The email comes from the account and must be
+-- confirmed. Spaces and capitals typed into the dashboard don't matter.
+create or replace function public.is_tester()
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1
+    from auth.users u
+    join public.testers t on lower(btrim(t.email)) = lower(u.email)
+    where u.id = auth.uid() and u.email_confirmed_at is not null
+  );
+$$;
+
+revoke all on function public.is_tester() from public, anon;
+grant execute on function public.is_tester() to authenticated;
 
 -- Counts and records in one step. Returns 'ok' when the caller may make one
 -- Claude call, otherwise which limit was reached:
@@ -62,17 +84,10 @@ begin
       where a.session_id = p_session_id) >= 2 then
     return 'photos';
   end if;
-  -- The email comes from the account, not from the request, and must be
-  -- confirmed. Spaces and capitals typed into the dashboard don't matter.
   if (select count(*) from public.reading_attempts a
       where a.user_id = v_user
         and a.created_at > now() - interval '7 days') >= 4
-     and not exists (
-       select 1
-       from auth.users u
-       join public.testers t on lower(btrim(t.email)) = lower(u.email)
-       where u.id = v_user and u.email_confirmed_at is not null
-     ) then
+     and not public.is_tester() then
     return 'person';
   end if;
   if (select count(*) from public.reading_attempts a
