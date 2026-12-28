@@ -53,7 +53,7 @@ export default function LoginPage() {
       <div className="container" style={{ paddingTop: 64 }}>
         <h1>Mirror</h1>
         <p className="muted" style={{ marginBottom: 28 }}>
-          Week 1 vs. week 12. Track what actually moves — skin, hair, sleep —
+          Week 1 vs. week 12. Track what actually moves — skin and hair —
           and see the change.
         </p>
 
@@ -137,8 +137,9 @@ export default function LoginPage() {
           </form>
         )}
         <p className="muted" style={{ marginTop: 20 }}>
-          Your face photos are private. Stored encrypted, owner-locked, never
-          shared. No score, no rating.
+          Your face photos are stored encrypted and locked to your account. To
+          fill in a reading, Mirror sends that session’s three photos to
+          Claude, an AI made by Anthropic. No score, no rating.
         </p>
       </div>
     </div>
