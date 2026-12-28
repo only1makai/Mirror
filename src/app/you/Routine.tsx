@@ -9,6 +9,7 @@ import {
   type RoutineStep,
   type TypeOption,
 } from "@/lib/routine";
+import type { UpcomingEvent } from "@/lib/goal-load";
 import AddProduct from "./AddProduct";
 
 export default function Routine({
@@ -19,6 +20,7 @@ export default function Routine({
   steps,
   products,
   active,
+  event,
   today,
 }: {
   area: RoutineArea;
@@ -28,6 +30,7 @@ export default function Routine({
   steps: RoutineStep[];
   products: Product[];
   active: RoutineItem[];
+  event: UpcomingEvent | null;
   today: string;
 }) {
   const id = useId();
@@ -105,6 +108,7 @@ export default function Routine({
                 <AddProduct
                   active={active}
                   products={products}
+                  event={event}
                   today={today}
                   preset={{
                     name: product?.name ?? s.title,

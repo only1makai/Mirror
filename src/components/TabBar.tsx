@@ -10,7 +10,7 @@ const TABS = [
   {
     href: "/",
     label: "Today",
-    match: ["/"],
+    match: ["/", "/goal"],
     icon: "M4 12.5l5 5L20 6.5",
   },
   {

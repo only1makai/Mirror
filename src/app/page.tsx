@@ -4,7 +4,10 @@ import { createClient } from "@/lib/supabase/server";
 import TabBar from "@/components/TabBar";
 import LoadError from "@/components/LoadError";
 import CheckIn from "./CheckIn";
+import GoalForm from "./goal/GoalForm";
 import { addDays, dayIn, daysBetween, formatDay } from "@/lib/day";
+import { hasDate, inText, planFor, timeLeft, titleOf, type Goal } from "@/lib/goal";
+import { loadGoal } from "@/lib/goal-load";
 import { userTimeZone } from "@/lib/time-zone";
 import { DAYS_BETWEEN_PHOTOS, lastFullSession } from "@/lib/photo-week";
 import { isDue } from "@/lib/hair/ask";
@@ -27,12 +30,36 @@ function photosLine(days: number | null): string {
   return `Last photos: ${days === 1 ? "yesterday" : `${days} days ago`}`;
 }
 
+// One line on where the plan is. The steps themselves are the check-in below.
+function GoalCard({ goal, today }: { goal: Goal; today: string }) {
+  let title = titleOf(goal);
+  let line = "Same daily steps, no countdown.";
+  if (hasDate(goal)) {
+    if (goal.target_on < today) {
+      title = `How was ${inText(goal)}?`;
+      line = "Look back at what you did, and pick what’s next.";
+    } else {
+      title = `${title} · ${timeLeft(goal.target_on, today).toLowerCase()}`;
+      line = `Now: ${planFor(goal.target_on, today)[0].title}`;
+    }
+  }
+  return (
+    <Link href="/goal" className="card link-row">
+      <span>
+        <strong>{title}</strong>
+        <span className="muted tick-note">{line}</span>
+      </span>
+      <span aria-hidden="true">›</span>
+    </Link>
+  );
+}
+
 async function TodayContent() {
   const supabase = await createClient();
   const zone = await userTimeZone();
   const today = dayIn(zone);
 
-  const [week, stack, lastSession, haircut, beard] = await Promise.all([
+  const [week, stack, lastSession, haircut, beard, current] = await Promise.all([
     supabase
       .from("logs")
       .select("*")
@@ -60,6 +87,7 @@ async function TodayContent() {
       .order("created_at", { ascending: false })
       .limit(1)
       .maybeSingle(),
+    loadGoal(),
   ]);
 
   const logs = (week.data ?? []) as Log[];
@@ -87,9 +115,20 @@ async function TodayContent() {
 
       <LoadError
         error={
-          checkInError ?? lastSession.error ?? haircut.error ?? beard.error
+          checkInError ??
+          current.error ??
+          lastSession.error ??
+          haircut.error ??
+          beard.error
         }
       />
+
+      {current.goal && <GoalCard goal={current.goal} today={today} />}
+      {!current.error && !current.asked && (
+        <div className="card">
+          <GoalForm today={today} />
+        </div>
+      )}
 
       {!checkInError && (
         <CheckIn
@@ -134,6 +173,14 @@ async function TodayContent() {
           {tip.basis}
         </a>
       </div>
+
+      {/* Someone who dropped a goal isn't asked again at the top of the page. */}
+      {!current.error && current.asked && !current.goal && (
+        <Link href="/goal" className="card link-row">
+          Pick something to get ready for
+          <span aria-hidden="true">›</span>
+        </Link>
+      )}
 
       {isDue(haircut.data, today) && (
         <Link href="/you/hair" className="card link-row">

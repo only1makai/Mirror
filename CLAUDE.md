@@ -69,12 +69,15 @@ supabase/migrations/          0001_init (core tables, RLS, bucket), 0002_referen
                               0006_haircuts (haircut rules, hair answers, past cuts). Owner applies it before that PR is merged.
                               0007_routines (routine steps, product waiting times). Owner applies it before that PR is merged. Re-running 0002 undoes its text fixes, so run 0007 again after it.
                               0008_look_cards (facial hair, brow, lash, glasses and height advice, plus answers). Owner applies it before that PR is merged.
+                              0009_reading_attempts (cap on paid readings). Applied to production. 0010 is reserved for the tester switch.
+                              0011_goals (goals, and which products are fine to start close to an event). Owner applies it, after 0007, before that PR is merged.
 scripts/                      Node scripts: run-migration, verify-*, seed-compare, inventory-0b, wipe-0b,
                               otp-diagnose, gen-icons. Several touch production. See "Never".
 src/middleware.ts             Session refresh. Uses a RELATIVE import on purpose (see Conventions).
 src/app/
   page.tsx, CheckIn.tsx       Today: ten-second check-in (skin tap + routine ticks, saves on tap), one tip
   actions.ts                  saveCheckIn (writes only the columns it is given)
+  goal/                       What you're getting ready for: the plan, change of plans, and the look back after the day
   login/                      Email OTP sign-in
   capture/                    CaptureStudio: three-angle capture, ghost overlay, upload, lighting check
   compare/                    Side-by-side, slider, timeline scrub, PNG export
@@ -95,6 +98,7 @@ src/lib/
   photo-week.ts               The weekly photo limit and the last complete session
   hair/                       pick (the rules, no imports), load (answers + tables), ask (the two-week question)
   look/                       beard (the rules, type imports only), load (tips + answers), ask (the two-week question)
+  goal.ts, goal-load.ts       Goals: the plan that works back from a date (the rules, type imports only besides day.ts), and the current goal
   tips.ts                     The fixed, sourced tip list for Today
   routine.ts                  Care routines and "too early to tell" dates
   photos.ts, types.ts, otp.ts
@@ -145,6 +149,7 @@ src/lib/
 | No scoring, anywhere, enforced in schema | The product thesis. Scoring norms don't generalize; adding a number rebuilds the thing Mirror replaces. |
 | Vision output is a suggestion, never an authoritative write | Photo-based face-shape classification tested unreliable on this project (see `0003_readings.sql`). The manual path is the trusted one. |
 | Automatic readings are capped: 2 per set of photos, 4 per person in 7 days, 100 for everyone in 30 days | Each one is a paid call on the owner's account and anyone can sign up. The limits live in Postgres, where a user's own key can't change them (`0009_reading_attempts`, applied by the owner before the cap is merged). |
+| A goal names an event, never something to fix, and its plan comes from the date only | Dates can feed worry about looks. So there is no "percent ready", no body or weight goal, no extra photos near the day, and the look back counts days and steps, not looks (`0011_goals`). |
 | `face_shape_source` records model vs. manual | Keeps the suggestion/override split in the data, not just the UI. |
 | Face shape needs an answer, and "Not sure" is one | Stored as a null `face_shape_primary_id` with a null source (`0005`). A forced guess would be treated as fact by everything built on it. The form still blocks an unanswered question. |
 | Haircut picks are fixed rules over `reference_haircuts` and `reference_haircut_advice` | The owner edits the rows; no model is involved, so the same answers give the same picks. Hair rules cuts out, a cut the user kept goes first, face shape only reorders. Never rank, tier or score a cut. |

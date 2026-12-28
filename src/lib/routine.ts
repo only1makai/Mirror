@@ -18,6 +18,8 @@ export type Product = {
   judge_by: string;
   judge_basis: string;
   never_wait: boolean;
+  // Still fine to start in the last weeks before an event; see goal.ts.
+  ok_before_event: boolean;
 };
 
 export type RoutineStep = {
@@ -38,7 +40,7 @@ export type RoutineStep = {
 export type TypeOption = { id: string; display_name: string };
 
 export const PRODUCT_COLUMNS =
-  "category, name, examples, area, safety_warning, judge_after_weeks, judge_by, judge_basis, never_wait";
+  "category, name, examples, area, safety_warning, judge_after_weeks, judge_by, judge_basis, never_wait, ok_before_event";
 
 // Joined through stack_items.product_category.
 export const WITH_PRODUCT = `product:reference_products(${PRODUCT_COLUMNS})`;

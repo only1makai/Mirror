@@ -10,6 +10,7 @@ import {
   type RoutineItem,
 } from "@/lib/routine";
 import { SCHEDULE_LABEL, type StackItem } from "@/lib/types";
+import type { UpcomingEvent } from "@/lib/goal-load";
 import AddProduct, { KindOptions } from "./AddProduct";
 import { endStackItem, setStackItemKind } from "./actions";
 
@@ -19,11 +20,13 @@ export default function StackManager({
   active,
   ended,
   products,
+  event,
   today,
 }: {
   active: ListedItem[];
   ended: ListedItem[];
   products: Product[];
+  event: UpcomingEvent | null;
   today: string;
 }) {
   const router = useRouter();
@@ -108,6 +111,7 @@ export default function StackManager({
           <AddProduct
             active={active}
             products={products}
+            event={event}
             today={today}
             onDone={() => setAdding(false)}
           />

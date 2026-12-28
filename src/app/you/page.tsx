@@ -2,6 +2,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { loadHair, nameOf } from "@/lib/hair/load";
 import { dayIn } from "@/lib/day";
+import { loadGoal, upcoming } from "@/lib/goal-load";
 import {
   PRODUCT_COLUMNS,
   WITH_PRODUCT,
@@ -37,7 +38,7 @@ export default async function YouPage() {
   const zone = await userTimeZone();
   const today = dayIn(zone);
 
-  const [stack, hair, latest, steps, products, skinTypes, hairTypes] =
+  const [stack, hair, latest, steps, products, skinTypes, hairTypes, current] =
     await Promise.all([
     supabase
       .from("stack_items")
@@ -61,10 +62,16 @@ export default async function YouPage() {
       .order("name"),
     supabase.from("reference_skin_types").select("id, display_name").order("id"),
     supabase.from("reference_hair_types").select("id, display_name").order("id"),
+    loadGoal(),
   ]);
 
   const routineError =
-    steps.error ?? products.error ?? skinTypes.error ?? hairTypes.error;
+    steps.error ??
+    products.error ??
+    skinTypes.error ??
+    hairTypes.error ??
+    current.error;
+  const event = upcoming(current.goal, today);
   const items = withStartDay(
     (stack.data ?? []) as unknown as Omit<ListedItem, "counted_from">[],
     zone,
@@ -162,6 +169,7 @@ export default async function YouPage() {
                 steps={(steps.data ?? []) as RoutineStep[]}
                 products={kinds}
                 active={active}
+                event={event}
                 today={today}
               />
             ))}
@@ -173,6 +181,7 @@ export default async function YouPage() {
             active={active}
             ended={items.filter((i) => i.ended_at)}
             products={kinds}
+            event={event}
             today={today}
           />
         )}

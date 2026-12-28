@@ -125,6 +125,13 @@ These protect what's shipped before anything new gets built on top.
   - For 24 hours after a scan, "Retake these photos" deletes that one set and opens the camera. Before, one blurry photo locked the camera for a week, and the only way out deleted every photo.
   - Saving a reading opens You, where the cards it feeds are, not a comparison of one set of photos with itself.
 
+- [x] **3.10 Goals: get ready for a date, or Stay Ready** (step 2 of the owner's revised plan, 2026-12-28)
+  - Today asks once what you're getting ready for. An event gets a plan that works back from its date; Stay Ready has no date and no countdown. Moving, swapping or dropping a goal never asks why.
+  - Adding a product warns when it's too close to the event to try something new, and says when its judging date falls after the event. It never blocks an add.
+  - After the day, Mirror looks back at days checked in, steps ticked and what you kept, then offers Stay Ready. It never says how you looked.
+  - Needs migration `0011`, after `0007`.
+  - Not built: the Simple, Standard or Extra setting, which waits on the owner (Q15). Everyone gets the same routine until then. The before and after photo on the look back belongs to the plan's step 6; until then it links to Progress.
+
 ---
 
 ## Phase 4 — Correlate (PRD §5)
@@ -184,3 +191,4 @@ Do not start these. They need a decision recorded here first (see Q7, Q8).
 - **Q12. Vision model.** `VISION_MODEL` is pinned and the call uses a beta header (`server-side-fallback-2026-07-01`). Keep as is, or move to a cheaper model / drop the beta?
 - **Q13. What Correlate compares.** 4.1 was written around breakout counts and sleep, which the check-in no longer collects. Use skin taps and routine ticks instead, or bring one of those questions back?
 - **Q14. Measuring faces.** May the face shape scan and side-profile advice measure proportions, as a narrow exception to the no-ratios rule? Until answered, both stay out.
+- **Q15. Routine effort.** Should the user choose how many routine steps they get (Simple, Standard or Extra), or is it the same for everyone? Until answered, it is the same for everyone.

@@ -2,7 +2,9 @@
 
 import { useId, useState } from "react";
 import { useRouter } from "next/navigation";
-import { formatDay } from "@/lib/day";
+import { formatDay, formatShortDay } from "@/lib/day";
+import { tooCloseToStart } from "@/lib/goal";
+import type { UpcomingEvent } from "@/lib/goal-load";
 import {
   judgeOn,
   stillJudging,
@@ -15,12 +17,14 @@ import { addStackItem } from "./actions";
 export default function AddProduct({
   active,
   products,
+  event,
   today,
   preset,
   onDone,
 }: {
   active: RoutineItem[];
   products: Product[];
+  event: UpcomingEvent | null;
   today: string;
   // Set when adding from a routine step, which already knows the kind.
   preset?: { name: string; category: string; schedule: Schedule };
@@ -40,6 +44,12 @@ export default function AddProduct({
   // with it, so an earlier start date clears the warning.
   const clash = stillJudging(active, product, today);
   const warn = clash && started >= clash.counted_from ? clash : null;
+  const start = started || today;
+  const tooClose = !!event && tooCloseToStart(product, start, event.on);
+  const wait = !!warn || tooClose;
+  const judged = judgeOn({ product, counted_from: start });
+  const judgedLate =
+    !!event && !tooClose && !product?.never_wait && judged > event.on;
 
   async function add() {
     setBusy(true);
@@ -134,7 +144,8 @@ export default function AddProduct({
       {product?.safety_warning && (
         <div className="banner warn">{product.safety_warning}</div>
       )}
-      {warn && (
+      {/* When both apply, the event is the reason that matters more. */}
+      {warn && !tooClose && (
         <div className="banner warn" role="status">
           You’re still finding out what {warn.product_name} does. Wait until{" "}
           {formatDay(judgeOn(warn))}, or you won’t know which one made the
@@ -142,21 +153,35 @@ export default function AddProduct({
         </div>
       )}
 
+      {event && tooClose && (
+        <div className="banner warn" role="status">
+          This close to {event.name} ({formatShortDay(event.on)}), a new product
+          could irritate your skin or let you down with no time to fix it. Save
+          it for after.
+        </div>
+      )}
+      {event && judgedLate && (
+        <p className="muted">
+          You can judge it from {formatShortDay(judged)}, which is after{" "}
+          {event.name}.
+        </p>
+      )}
+
       <div className="row">
         <button
           type="button"
-          className={warn ? "btn" : "btn secondary"}
+          className={wait ? "btn" : "btn secondary"}
           onClick={onDone}
         >
-          {warn ? "Wait" : "Cancel"}
+          {wait ? "Wait" : "Cancel"}
         </button>
         <button
           type="button"
-          className={warn ? "btn secondary" : "btn"}
+          className={wait ? "btn secondary" : "btn"}
           onClick={add}
           disabled={busy || !name.trim()}
         >
-          {warn ? "Add anyway" : "Add"}
+          {wait ? "Add anyway" : "Add"}
         </button>
       </div>
     </div>
