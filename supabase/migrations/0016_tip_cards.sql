@@ -26,8 +26,8 @@
 --   where checked_on < current_date - 182 and is_offered;
 -- Change checked_on only after reading the page.
 --
--- Run after 0012. It doesn't depend on 0013 to 0015 and they don't depend on
--- it. Adds tables only; no existing data changes. Safe to re-run: seed rows
+-- Run after 0013, whose sign-in rule and row limit it uses. It doesn't depend
+-- on 0014 or 0015 and they don't depend on it. Adds tables only; no existing data changes. Safe to re-run: seed rows
 -- use `do nothing`, so running this again never undoes the owner's edits.
 
 create table if not exists public.reference_tip_cards (
@@ -372,3 +372,14 @@ create policy weekly_answers_owner_all on public.weekly_answers
     select 1 from public.sessions s
     where s.id = session_id and s.user_id = auth.uid()
   ));
+
+-- The same two guards every user table gets; see 0013_limits.sql.
+drop policy if exists weekly_answers_code_only on public.weekly_answers;
+create policy weekly_answers_code_only on public.weekly_answers
+  as restrictive for all
+  using ((select public.signed_in_by_code()))
+  with check ((select public.signed_in_by_code()));
+
+drop trigger if exists limit_rows on public.weekly_answers;
+create trigger limit_rows before insert on public.weekly_answers
+  for each row execute function public.limit_rows('5000');
