@@ -52,6 +52,10 @@ These protect what's shipped before anything new gets built on top.
   - Keeps relative imports (Edge bundle constraint) and the same matcher.
   - Owner step in PR: confirm on the Vercel preview that sign-in still works.
 
+- [x] **1.5 Cap automatic readings** (owner request, 2026-12-28)
+  - At most 2 per set of photos, 4 per person in 7 days and 100 for everyone in 30 days. Needs migration `0009`, before the Claude key is added.
+  - Leaving an unsaved reading and coming back on the same device doesn't call Claude again.
+
 ---
 
 ## Phase 2 — Readings in production

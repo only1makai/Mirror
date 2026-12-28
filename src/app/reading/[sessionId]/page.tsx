@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { READING_MODEL_VERSION } from "@/lib/anthropic";
 import { loadVocabularies } from "@/lib/vision/reference";
 import LoadError from "@/components/LoadError";
 import TabBar from "@/components/TabBar";
@@ -60,6 +61,7 @@ export default async function ReadingPage({
         sessionId={sessionId}
         vocab={vocab}
         alreadyRead={existing.length > 0}
+        currentModelVersion={READING_MODEL_VERSION}
       />
       <TabBar />
     </div>

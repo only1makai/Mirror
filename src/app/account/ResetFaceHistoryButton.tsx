@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import Modal from "@/components/Modal";
+import { clearDraft } from "@/lib/reading-draft";
 import { resetFaceHistory } from "./actions";
 
 type Stage = "idle" | "confirm-1" | "confirm-2" | "success" | "error";
@@ -23,6 +24,7 @@ export default function ResetFaceHistoryButton() {
           "The connection dropped before Mirror heard back, so some photos may still be there. Reset again when you’re online.",
       }));
       if (result.ok) {
+        clearDraft();
         setStage("success");
         setMessage(
           `Deleted ${result.sessionsDeleted} session${result.sessionsDeleted === 1 ? "" : "s"} and ${result.photosDeleted} photo${result.photosDeleted === 1 ? "" : "s"}.`,
