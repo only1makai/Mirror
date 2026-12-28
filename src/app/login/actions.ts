@@ -2,7 +2,7 @@
 
 import { createClient, createOtpSendClient } from "@/lib/supabase/server";
 import { OTP_LENGTH } from "@/lib/otp";
-import { type AuthError } from "@supabase/supabase-js";
+import { isAuthRetryableFetchError, type AuthError } from "@supabase/supabase-js";
 
 // Email OTP, not magic links. The code is typed into the app, so sign-in never
 // depends on which browser context opens a link — magic links broke on mobile
@@ -34,7 +34,13 @@ function describeAuthError(action: "send" | "verify", error: AuthError): string 
   });
 
   if (error.status && error.status >= 500) {
-    return `Email service error (HTTP ${error.status}). This usually means SMTP isn't configured correctly — check Supabase Authentication → Logs.`;
+    // Usually SMTP settings: see Supabase, Authentication, Logs. That is for
+    // whoever runs the app, so it stays out of the message.
+    return `Mirror’s email service isn’t working right now (error ${error.status}). Try again in a few minutes.`;
+  }
+  // No status means Supabase never answered, such as when it is paused.
+  if (isAuthRetryableFetchError(error)) {
+    return "Sign-in isn’t responding right now. Try again in a few minutes.";
   }
   return error.message || `Something went wrong (${error.name}).`;
 }

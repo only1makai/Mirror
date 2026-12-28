@@ -2,7 +2,11 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { PHOTO_BUCKET } from "@/lib/types";
+import { ANGLES, PHOTO_BUCKET } from "@/lib/types";
+
+const LIST_PAGE = 1000;
+// Storage refuses more than 1000 paths in one call.
+const REMOVE_BATCH = 1000;
 
 export type ResetFaceHistoryResult =
   | { ok: true; sessionsDeleted: number; photosDeleted: number }
@@ -28,43 +32,46 @@ export async function resetFaceHistory(): Promise<ResetFaceHistoryResult> {
     return { ok: false, stage: "database", message: "Not authenticated." };
   }
 
-  // 1. Get every session id + photo storage_path belonging to this user,
-  //    before anything is deleted — .remove() needs an explicit path
-  //    array, there's no "delete everything under this prefix."
-  const { data: sessions, error: sessionsError } = await supabase
-    .from("sessions")
-    .select("id")
-    .eq("user_id", user.id);
-
-  if (sessionsError) {
-    return { ok: false, stage: "database", message: sessionsError.message };
-  }
-
-  const sessionIds = (sessions ?? []).map((s) => s.id);
-
-  if (sessionIds.length === 0) {
-    return { ok: true, sessionsDeleted: 0, photosDeleted: 0 };
-  }
-
+  // 1. Find every photo before anything is deleted: .remove() needs explicit
+  //    paths. The rows are not the whole list, because an upload that failed
+  //    partway can leave a file that no row points at, so the user's folder in
+  //    storage is read as well.
   const { data: photos, error: photosError } = await supabase
     .from("photos")
-    .select("storage_path")
-    .in("session_id", sessionIds);
+    .select("storage_path");
 
   if (photosError) {
     return { ok: false, stage: "database", message: photosError.message };
   }
 
-  const paths = (photos ?? []).map((p) => p.storage_path);
+  const paths = new Set((photos ?? []).map((p) => p.storage_path as string));
 
-  // 2. Delete the actual files first.
-  if (paths.length > 0) {
-    const { error: storageError } = await supabase.storage
+  for (let offset = 0; ; offset += LIST_PAGE) {
+    const { data: folders, error: listError } = await supabase.storage
       .from(PHOTO_BUCKET)
-      .remove(paths);
+      .list(user.id, { limit: LIST_PAGE, offset });
+    if (listError) {
+      return { ok: false, stage: "storage", message: listError.message };
+    }
+    for (const { name } of folders) {
+      // One folder per session, holding one file per angle.
+      for (const a of ANGLES) paths.add(`${user.id}/${name}/${a}.jpg`);
+    }
+    if (folders.length < LIST_PAGE) break;
+  }
+
+  // 2. Delete the actual files first. Paths with no file are skipped, so the
+  //    count comes from what storage says it removed.
+  const all = [...paths];
+  let photosDeleted = 0;
+  for (let i = 0; i < all.length; i += REMOVE_BATCH) {
+    const { data: removed, error: storageError } = await supabase.storage
+      .from(PHOTO_BUCKET)
+      .remove(all.slice(i, i + REMOVE_BATCH));
     if (storageError) {
       return { ok: false, stage: "storage", message: storageError.message };
     }
+    photosDeleted += removed.length;
   }
 
   // 3. Delete the sessions. RLS + the FK cascade chain (photos, and once
@@ -82,7 +89,7 @@ export async function resetFaceHistory(): Promise<ResetFaceHistoryResult> {
     return {
       ok: false,
       stage: "database",
-      message: `Photos were deleted, but removing the session records failed: ${deleteError.message}. Your photos are gone but some database records may remain — this needs manual cleanup, not a retry of this action.`,
+      message: `Photos were deleted, but removing the session records failed: ${deleteError.message}. Your photos are gone. Reset again to clear the leftover records.`,
     };
   }
 
@@ -91,7 +98,7 @@ export async function resetFaceHistory(): Promise<ResetFaceHistoryResult> {
 
   return {
     ok: true,
-    sessionsDeleted: count ?? sessionIds.length,
-    photosDeleted: paths.length,
+    sessionsDeleted: count ?? 0,
+    photosDeleted,
   };
 }

@@ -16,9 +16,14 @@
 // so anything approaching this ceiling is genuinely wrong.
 export const SUPABASE_TIMEOUT_MS = 15_000;
 
+// A photo is up to about a megabyte, which a weak phone signal can't send in
+// 15 seconds. With the shorter limit, those uploads could never finish.
+export const UPLOAD_TIMEOUT_MS = 60_000;
+
 export function timeoutFetch(
   input: RequestInfo | URL,
   init?: RequestInit,
+  timeoutMs = SUPABASE_TIMEOUT_MS,
 ): Promise<Response> {
   // Respect a caller-supplied signal if there ever is one; otherwise this is
   // the only thing that can cancel the request.
@@ -41,11 +46,11 @@ export function timeoutFetch(
     () =>
       controller.abort(
         new DOMException(
-          `Supabase request timed out after ${SUPABASE_TIMEOUT_MS}ms`,
+          `Supabase request timed out after ${timeoutMs}ms`,
           "AbortError",
         ),
       ),
-    SUPABASE_TIMEOUT_MS,
+    timeoutMs,
   );
 
   return fetch(input, { ...init, signal: controller.signal }).finally(() =>
@@ -70,4 +75,10 @@ export function isTimeoutError(error: { message?: string } | null): boolean {
   if (!error?.message) return false;
   const m = error.message.toLowerCase();
   return m.includes("timed out") || m.includes("timeout") || m.includes("abort");
+}
+
+// No answer at all, such as when the project is paused. "fetch failed" is
+// Node's wording for it.
+export function isUnreachable(error: { message?: string } | null): boolean {
+  return !!error?.message?.toLowerCase().includes("fetch failed");
 }

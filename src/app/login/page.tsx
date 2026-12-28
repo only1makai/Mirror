@@ -5,6 +5,11 @@ import { useRouter } from "next/navigation";
 import { OTP_LENGTH } from "@/lib/otp";
 import { sendCode, verifyCode } from "./actions";
 
+// The server never answered, so there is no error of its own to show.
+function noConnection(): { ok: boolean; error?: string } {
+  return { ok: false, error: "No connection. Check your internet and try again." };
+}
+
 export default function LoginPage() {
   const router = useRouter();
   const [step, setStep] = useState<"email" | "code">("email");
@@ -12,12 +17,13 @@ export default function LoginPage() {
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [resent, setResent] = useState(false);
 
   async function submitEmail(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
     setError(null);
-    const { ok, error } = await sendCode(email.trim());
+    const { ok, error } = await sendCode(email.trim()).catch(noConnection);
     setBusy(false);
     if (ok) setStep("code");
     else setError(error ?? "Couldn't send the code. Try again.");
@@ -27,7 +33,9 @@ export default function LoginPage() {
     e.preventDefault();
     setBusy(true);
     setError(null);
-    const { ok, error } = await verifyCode(email.trim(), code.trim());
+    const { ok, error } = await verifyCode(email.trim(), code.trim()).catch(
+      noConnection,
+    );
     if (ok) {
       // The action's response carried the session cookie; navigate so the
       // server re-renders (and middleware re-runs) with it.
@@ -43,9 +51,11 @@ export default function LoginPage() {
   async function resend() {
     setBusy(true);
     setError(null);
-    const { ok, error } = await sendCode(email.trim());
+    setResent(false);
+    const { ok, error } = await sendCode(email.trim()).catch(noConnection);
     setBusy(false);
-    if (!ok) setError(error ?? "Couldn't resend the code.");
+    if (ok) setResent(true);
+    else setError(error ?? "Couldn't resend the code.");
   }
 
   return (
@@ -73,14 +83,22 @@ export default function LoginPage() {
                 required
               />
             </div>
-            {error && <div className="banner danger">{error}</div>}
+            {error && (
+              <div className="banner danger" role="alert">
+                {error}
+              </div>
+            )}
             <button className="btn" type="submit" disabled={busy || !email}>
               {busy ? <span className="spinner" /> : "Email me a code"}
             </button>
           </form>
         ) : (
           <form className="card" onSubmit={submitCode}>
-            <div className="banner ok">Check your inbox.</div>
+            <div className="banner ok" role="status">
+              {resent
+                ? "New code sent. Use the newest one."
+                : "Check your inbox."}
+            </div>
             <p className="muted">
               We sent a {OTP_LENGTH}-digit code to <b>{email}</b>. Enter it
               below — no link to open, so it works on any device.
@@ -104,7 +122,11 @@ export default function LoginPage() {
                 required
               />
             </div>
-            {error && <div className="banner danger">{error}</div>}
+            {error && (
+              <div className="banner danger" role="alert">
+                {error}
+              </div>
+            )}
             <button
               className="btn"
               type="submit"
