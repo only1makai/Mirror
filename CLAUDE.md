@@ -12,6 +12,8 @@ Mirror is a photo-tracking web app for grooming and skincare progress. A user ca
 
 **It never scores a face.** No attractiveness rating, percentile, proportion ratio, phi mask, facial thirds, or canthal tilt. That isn't a missing feature; it is the reason the app exists. Scoring apps lean on facial-proportion norms that don't replicate across populations, and photo landmark error is about the same size as the variation those scores claim to measure. The rule is enforced in the schema: no score, rating, index or percentile column exists, and migration headers say any edit adding one is wrong.
 
+**One narrow exception, allowed by the owner on 2026-12-28:** the face shape scan (`src/lib/shape/`) compares face length, forehead, cheekbone and jaw width to sort a face into one of the six shapes, and shows those proportions as plain facts. They are never stored, sent anywhere, rated, ranked or held against an ideal, and no other feature may measure a face.
+
 ## Who it's for
 
 The owner first, then friends who want the same thing. Single-player by design. Multiplayer, social feeds, leaderboards and comparison to other users are permanently out of scope. It is also a portfolio project: the owner is a UCSC Technology & Information Management student, and the repo is public and read by recruiters, so code, commit messages and PR descriptions should read cleanly to an outsider.
@@ -73,8 +75,10 @@ supabase/migrations/          0001_init (core tables, RLS, bucket), 0002_referen
                               0010_testers (people the owner lets past the weekly limits). Run again if 0009 is ever re-run.
                               0011_goals (goals, and which products are fine to start close to an event). Owner applies it, after 0007, before that PR is merged.
                               0012_routine_effort (the Simple, Standard or Extra setting and its steps). Owner applies it, after 0007 and 0011, before that PR is merged.
+                              0014_face_shape_scans (the shape a user saved after a scan). Owner applies it before that PR is merged.
 scripts/                      Node scripts: run-migration, verify-*, seed-compare, inventory-0b, wipe-0b,
                               otp-diagnose, gen-icons. Several touch production. See "Never".
+                              copy-face-engine runs before dev and build, and only copies files into public/face/.
 src/middleware.ts             Session refresh. Uses a RELATIVE import on purpose (see Conventions).
 src/app/
   page.tsx, CheckIn.tsx       Today: ten-second check-in (skin tap + routine ticks, saves on tap), one tip
@@ -85,6 +89,7 @@ src/app/
   compare/                    Side-by-side, slider, timeline scrub, PNG export
   you/                        You: about you, Your look links, care routines, product stack
   you/hair/, you/barber/      Hair card (three cuts, past cuts, keep/change/not again) and barber card
+  you/shape/                  Face shape scan: five photos, check the dots, correct the answer. Runs on the device
   you/beard/, brows/, glasses/  The other Your look cards. Their saves are in you/look-actions.ts
   log/, stack/                Redirects to / and /you
   reading/[sessionId]/        Reading review form + submit action (the only writer of readings)
@@ -99,6 +104,7 @@ src/lib/
   day.ts, time-zone.ts        Calendar days in the user's own time zone, never UTC
   photo-week.ts               The weekly photo limit and the last complete session
   hair/                       pick (the rules, no imports), load (answers + tables), ask (the two-week question)
+  shape/                      Face shape scan: engine (finds the face, in the browser), measure and decide (the rules), words
   look/                       beard (the rules, type imports only), load (tips + answers), ask (the two-week question)
   goal.ts, goal-load.ts       Goals: the plan that works back from a date (the rules, type imports only besides day.ts), and the current goal
   tips.ts                     The fixed, sourced tip list for Today
@@ -160,7 +166,9 @@ src/lib/
 | A goal names an event, never something to fix, and its plan comes from the date only | Dates can feed worry about looks. So there is no "percent ready", no body or weight goal, no extra photos near the day, and the look back counts days and steps, not looks (`0011_goals`). |
 | Everyone starts on the Simple routine, and only the user changes it | The setting adds steps, never stronger products, and shows one treatment for the thing the user picked, never something read from a photo. Going down never removes what's in use (`0012_routine_effort`). |
 | Haircut picks are fixed rules over `reference_haircuts` and `reference_haircut_advice` | The owner edits the rows; no model is involved, so the same answers give the same picks. Hair rules cuts out, a cut the user kept goes first, face shape only reorders. Never rank, tier or score a cut. |
-| A face shape corrected on the hair card beats a later suggested one | Stored on `hair_profiles`. Only a shape the user picks by hand on a later scan replaces it. |
+| The face shape scan runs on the user's device | No photo or measurement leaves the phone, so it needs no key, costs nothing and stores only the shape the user saved (`0014_face_shape_scans`). Its cut-offs come from 242 hand-marked photos, not textbook ratios, which real faces almost never reach. |
+| The user's latest word on their face shape wins | A hair card tap, a saved scan or a shape picked by hand on a reading; whichever is newest (`src/lib/hair/face-shape.ts`). A shape Claude only suggested never replaces one. |
+| `@mediapipe/tasks-vision` stays at 0.10.21 | Versions from 1.x report usage to Google. A test fails if the installed one does. |
 | Photos open once every 7 calendar days | Weekly change is the signal; more checking adds none. `DAYS_BETWEEN_PHOTOS` in `src/lib/photo-week.ts`, checked by the page and again on save. |
 | No `user_id` on child tables | Ownership can't drift from the parent session. |
 | Single-player only | Privacy. Multi-user would make privacy the hardest part of the build. |
@@ -177,7 +185,7 @@ src/lib/
 - **Never push to `main`.** All work goes through a PR from an `agent/*` branch. No force-push to any shared branch.
 - **Never change licensing.** There is no LICENSE file. Don't add, remove or edit one, and don't add license headers. That is the owner's decision.
 - **Never delete data.** Don't run `scripts/wipe-0b.mjs` (with or without `--confirm`), `run-migration.mjs`, or any script with `DB_URL` or the service-role key against the production project. Don't write migrations that drop tables, drop columns or delete rows. Don't touch Storage objects.
-- **Never add a score.** No rating, percentile, index, ratio, confidence number or ranking of faces, traits, skin or hair types, in the schema, UI, prompt or model output.
+- **Never add a score.** No rating, percentile, index, ratio, confidence number or ranking of faces, traits, skin or hair types, in the schema, UI, prompt or model output. The face shape scan's plain proportions are the only exception (see the top of this file).
 - **Never commit real face photos**, real readings, or the owner's personal data (email, sessions) to the repo, tests or screenshots. Use synthetic or placeholder images.
 - Never add third-party analytics, trackers or external scripts.
 - Never make the vision route write photos, drafts or readings to the database. It may only count the attempt.

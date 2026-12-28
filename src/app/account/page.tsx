@@ -24,8 +24,8 @@ export default async function AccountPage() {
         <h2>Danger zone</h2>
         <div className="card">
           <p className="muted" style={{ marginBottom: 14 }}>
-            Permanently delete every capture session and photo on this
-            account. This does not affect your skin log, product stack,
+            Permanently delete every capture session, photo and face shape scan
+            on this account. This does not affect your skin log, product stack,
             haircuts, goal or your answers on the look cards.
           </p>
           <ResetFaceHistoryButton />

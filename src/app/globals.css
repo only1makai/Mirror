@@ -411,6 +411,44 @@ label {
     opacity: 1;
   }
 }
+/* Face shape scan. The words have to be read from about 5 feet away. */
+.timer-count .scan-say {
+  font-size: 32px;
+  line-height: 1.15;
+}
+.scan-lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  stroke: rgba(255, 255, 255, 0.75);
+  stroke-width: 2;
+  pointer-events: none;
+}
+/* 48px to grab, with a small ring so the face under it stays visible. */
+.scan-dot {
+  position: absolute;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  background: none;
+  transform: translate(-50%, -50%);
+  touch-action: none;
+  cursor: grab;
+}
+.scan-dot::after {
+  content: "";
+  position: absolute;
+  inset: 15px;
+  border-radius: 50%;
+  border: 3px solid var(--accent);
+  background: rgba(0, 0, 0, 0.35);
+  box-shadow: 0 0 0 1px #000;
+}
+.scan-dot:focus-visible::after {
+  box-shadow: 0 0 0 3px #fff;
+}
 .angle-tabs {
   display: flex;
   gap: 8px;

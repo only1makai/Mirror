@@ -6,7 +6,7 @@ Mirror is a photo-tracking app for grooming and skincare progress. It does not s
 
 Most apps in this category ("looksmaxxing" apps) sell you a number: an attractiveness score, usually built on the Marquardt phi mask or similar proportion-based facial measurement. That approach doesn't hold up. The ratios it's built on were derived from a narrow sample of fashion models, and they don't replicate across non-European populations — the error introduced by locating landmarks on a photo is close to the same size as the population variation the score is supposedly measuring. There's no signal there to build a product on.
 
-The one part of those apps that's actually useful — looking at a photo of yourself now next to a photo from weeks ago — doesn't need a score attached to it. Mirror keeps that part and drops the rest. This isn't a UI decision; there's no rating, percentile, or proportion field anywhere in the database schema. It was left out at the data-model level, not just hidden from the screen.
+The one part of those apps that's actually useful — looking at a photo of yourself now next to a photo from weeks ago — doesn't need a score attached to it. Mirror keeps that part and drops the rest. This isn't a UI decision; there's no rating or percentile field anywhere in the database schema. It was left out at the data-model level, not just hidden from the screen.
 
 ## What it does
 
@@ -15,10 +15,12 @@ The one part of those apps that's actually useful — looking at a photo of your
 - **Check-in** — a daily entry on the Today tab, meant to take ten seconds with one thumb and no camera: is your skin better, the same or worse than yesterday, tick off your routine, read one sourced tip. It counts days checked in out of the last seven, not streaks.
 - **Stack** — your active products with start dates, on the You tab, so check-ins can eventually be tied back to what you were using when.
 - **Readings** — an optional AI-assisted pass over your three-angle capture (face shape, skin type, hair type, dimorphism traits) using Claude's vision API against a fixed reference taxonomy. Every output lands as an editable, pre-filled suggestion in the same manual-entry form you'd use anyway — nothing saves until you review and submit it, and a `face_shape_source` field records whether the final value came from the model or from your edit.
+- **Face shape scan** — five hands-free photos, measured in the browser and never uploaded. You check three dots, it says which shape or which two you fall between, and you can change the answer. The face finder is Google's MediaPipe (Apache 2.0), hosted by Mirror itself and pinned to a version with no usage reporting.
+
 ## What it deliberately doesn't do
 
 - No attractiveness score, rating, or percentile
-- No proportion or ratio measurement, phi mask, facial thirds, or canthal tilt
+- No phi mask, facial thirds, canthal tilt or "ideal" proportions. The one thing it measures is face shape, on your phone, and only to describe it
 - No social feed, leaderboard, or comparison to other users
 
 ## Status

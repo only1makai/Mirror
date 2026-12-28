@@ -7,3 +7,5 @@ next-env.d.ts
 .DS_Store
 *.tsbuildinfo
 .vercel
+# Copied from node_modules by scripts/copy-face-engine.mjs
+/public/face/*/

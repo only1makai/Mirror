@@ -67,11 +67,14 @@ function Fold({
 export default function ReadingForm({
   sessionId,
   vocab,
+  knownShapes,
   alreadyRead,
   currentModelVersion,
 }: {
   sessionId: string;
   vocab: Vocabularies;
+  // The shape the user already has, main one first. Empty if there is none.
+  knownShapes: string[];
   alreadyRead: boolean;
   currentModelVersion: string;
 }) {
@@ -85,8 +88,8 @@ export default function ReadingForm({
   const [modelVersion, setModelVersion] = useState<string | null>(null);
   const [suggestedShape, setSuggestedShape] = useState<ShapeChoice | null>(null);
 
-  const [primary, setPrimary] = useState("");
-  const [secondary, setSecondary] = useState("");
+  const [primary, setPrimary] = useState(knownShapes[0] ?? "");
+  const [secondary, setSecondary] = useState(knownShapes[1] ?? "");
   const notSure = primary === NOT_SURE;
   const [foreheadMm, setForeheadMm] = useState("");
   const [cheekboneMm, setCheekboneMm] = useState("");
@@ -117,9 +120,13 @@ export default function ReadingForm({
 
   function applySuggestion(s: ReadingSuggestion) {
     // The model declining to name a shape is the same answer as the user's
-    // "not sure", so the form starts there instead of demanding a guess.
-    setPrimary(s.face_shape_primary_id ?? NOT_SURE);
-    setSecondary(s.face_shape_secondary_id ?? "");
+    // "not sure", so the form starts there instead of demanding a guess, unless
+    // the user has a shape already.
+    setPrimary(s.face_shape_primary_id ?? knownShapes[0] ?? NOT_SURE);
+    setSecondary(
+      (s.face_shape_primary_id ? s.face_shape_secondary_id : knownShapes[1]) ??
+        "",
+    );
     setSuggestedShape({
       primary: s.face_shape_primary_id ?? "",
       secondary: s.face_shape_secondary_id ?? "",

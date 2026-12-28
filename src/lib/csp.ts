@@ -14,8 +14,10 @@ export function contentSecurityPolicy(
   const supabase = new URL(supabaseUrl).origin;
   return [
     "default-src 'none'",
+    // 'wasm-unsafe-eval' lets the face shape scan start its engine. It covers
+    // WebAssembly only, so text still can't be run as a script.
     // React's development build uses eval for its error messages.
-    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${isDev ? " 'unsafe-eval'" : ""}`,
+    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' 'wasm-unsafe-eval'${isDev ? " 'unsafe-eval'" : ""}`,
     "style-src 'self' 'unsafe-inline'",
     // blob: is a photo just taken, before it is saved.
     `img-src 'self' blob: ${supabase}`,

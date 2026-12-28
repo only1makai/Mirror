@@ -93,7 +93,21 @@ export async function resetFaceHistory(): Promise<ResetFaceHistoryResult> {
     };
   }
 
+  // 4. Face shape scans have no photos, but they were read from a face.
+  const { error: scansError } = await supabase
+    .from("face_shape_scans")
+    .delete()
+    .eq("user_id", user.id);
+  if (scansError) {
+    return {
+      ok: false,
+      stage: "database",
+      message: `Your photos are gone, but removing your saved face shape scans failed: ${scansError.message}. Reset again to clear them.`,
+    };
+  }
+
   revalidatePath("/");
+  revalidatePath("/you", "layout");
   revalidatePath("/compare");
 
   return {

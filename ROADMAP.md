@@ -149,6 +149,13 @@ These protect what's shipped before anything new gets built on top.
   - Needs migration `0012`, after `0007` and `0011`.
   - Not built: asking about age, pregnancy, allergies or skin conditions. The acne gel's own warning still shows before it is added. How teens are handled is the owner's call (Q16).
 
+- [x] **3.12 Face shape scan** (step 3 of the owner's revised plan, 2026-12-28)
+  - Five hands-free front photos from a few steps back, then the user checks three dots and can change the answer. It says which shape, or which two it falls between, and shows plain proportions.
+  - Everything runs on the phone. No photo is uploaded and no Claude key is needed. Round or square is asked, because photos read the jaw corner badly.
+  - Needs migration `0014`.
+  - Owner step: the plan's own test, that you and three friends each get the same shape on two different days.
+  - Not built: side-profile advice. The exception in Q14 covers face shape only.
+
 ---
 
 ## Phase 4 — Correlate (PRD §5)
@@ -207,6 +214,6 @@ Do not start these. They need a decision recorded here first (see Q7, Q8).
 - **Q11. Supabase auto-pause.** Accept the free-tier pause (owner resumes manually), add a keep-alive ping, or upgrade?
 - **Q12. Vision model.** `VISION_MODEL` is pinned and the call uses a beta header (`server-side-fallback-2026-07-01`). Keep as is, or move to a cheaper model / drop the beta?
 - **Q13. What Correlate compares.** 4.1 was written around breakout counts and sleep, which the check-in no longer collects. Use skin taps and routine ticks instead, or bring one of those questions back?
-- **Q14. Measuring faces.** May the face shape scan and side-profile advice measure proportions, as a narrow exception to the no-ratios rule? Until answered, both stay out.
+- **Q14. Measuring faces.** May the face shape scan and side-profile advice measure proportions, as a narrow exception to the no-ratios rule? Answered by the owner, 2026-12-28: yes for face shape, as plain proportions and never a rating of looks. Built as 3.12. Side-profile advice stays out.
 - **Q15. Routine effort.** Should the user choose how many routine steps they get, or is it the same for everyone? Answered by the owner, 2026-12-28: everyone starts gentle, with a setting that adds steps. Built as 3.11.
 - **Q16. Teens.** Should Mirror ask for age, and keep teens on Simple plus basic acne care? Until answered, it doesn't ask and every setting is open to everyone.

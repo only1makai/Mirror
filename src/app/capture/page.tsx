@@ -59,6 +59,10 @@ async function PhotosDone({
           <span aria-hidden="true">›</span>
         </Link>
       )}
+      <Link href="/you/shape" className="card link-row">
+        Find your face shape
+        <span aria-hidden="true">›</span>
+      </Link>
       <Link href="/compare" className="card link-row">
         See your progress
         <span aria-hidden="true">›</span>

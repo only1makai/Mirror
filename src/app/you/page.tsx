@@ -99,7 +99,7 @@ export default async function YouPage() {
   const reading = latest.data as LatestReading | null;
   const aboutError = hair.error ?? latest.error;
   const facts =
-    hair.hasReading || hair.profile
+    hair.hasReading || hair.profile || hair.hasShapeScan
       ? [
           {
             label: "Face shape",
@@ -136,12 +136,16 @@ export default async function YouPage() {
               ) : (
                 <p className="muted" style={{ margin: 0 }}>
                   Your face shape, hair type and skin type show up here once you
-                  save them after a <Link href="/capture">scan</Link>.
+                  save them after your <Link href="/capture">weekly photos</Link>.
                 </p>
               )}
             </div>
 
             <h2>Your look</h2>
+            <Link href="/you/shape" className="card link-row">
+              {hair.hasShapeScan ? "Scan your face shape again" : "Find your face shape"}
+              <span aria-hidden="true">›</span>
+            </Link>
             <Link href="/you/hair" className="card link-row">
               {hair.profile ? "Cuts for your hair" : "Find cuts for your hair"}
               <span aria-hidden="true">›</span>
