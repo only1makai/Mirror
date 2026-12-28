@@ -3,7 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { loadVocabularies } from "@/lib/vision/reference";
 import { ImagePrepError, prepareSessionImages } from "@/lib/vision/images";
 import { ModelError, requestSuggestion } from "@/lib/vision/suggest";
-import { READING_MODEL_VERSION } from "@/lib/anthropic";
+import { MissingKeyError, READING_MODEL_VERSION } from "@/lib/anthropic";
 import type { SuggestResponse, SuggestStage } from "@/lib/types";
 
 // Node runtime, not edge: sharp is a native binary.
@@ -35,25 +35,25 @@ export async function POST(request: Request) {
     return fail("server", "Malformed request.", 400);
   }
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return fail("auth", "You are not signed in.", 401);
-
-  // RLS would filter this anyway. The explicit lookup exists so a bad id
-  // returns "we can't find that session" rather than an image error three
-  // steps later.
-  const { data: session, error: sessionError } = await supabase
-    .from("sessions")
-    .select("id")
-    .eq("id", sessionId)
-    .maybeSingle();
-
-  if (sessionError) return fail("session", sessionError.message, 500);
-  if (!session) return fail("session", "That capture session was not found.", 404);
-
   try {
+    const supabase = await createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) return fail("auth", "You are not signed in.", 401);
+
+    // RLS would filter this anyway. The explicit lookup exists so a bad id
+    // returns "we can't find that session" rather than an image error three
+    // steps later.
+    const { data: session, error: sessionError } = await supabase
+      .from("sessions")
+      .select("id")
+      .eq("id", sessionId)
+      .maybeSingle();
+
+    if (sessionError) return fail("session", sessionError.message, 500);
+    if (!session) return fail("session", "That capture session was not found.", 404);
+
     // Vocabularies and images are independent; no reason to wait twice.
     const [vocab, images] = await Promise.all([
       loadVocabularies(),
@@ -69,6 +69,7 @@ export async function POST(request: Request) {
     });
   } catch (e) {
     if (e instanceof ImagePrepError) return fail("images", e.message, 502);
+    if (e instanceof MissingKeyError) return fail("setup", e.message, 503);
     if (e instanceof ModelError) return fail("model", e.message, 502);
     return fail(
       "server",
