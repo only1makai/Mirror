@@ -147,7 +147,9 @@ export default function CompareView({ sessions }: { sessions: SessionView[] }) {
     <div className="container">
       <div className="topbar">
         <h1>Progress</h1>
-        <span className="pill">{sessions.length} sessions</span>
+        <span className="pill">
+          {sessions.length} {sessions.length === 1 ? "session" : "sessions"}
+        </span>
       </div>
 
       {sessions.length === 1 && (

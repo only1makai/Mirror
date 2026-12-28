@@ -117,6 +117,10 @@ These protect what's shipped before anything new gets built on top.
   - Needs migration `0008`.
   - Still open: the plan's own test, that the haircut loop has worked twice, needs two real haircuts.
 
+- [x] **3.9 Undo a bad scan, and land on results** (owner request for small upgrades, 2026-12-28)
+  - For 24 hours after a scan, "Retake these photos" deletes that one set and opens the camera. Before, one blurry photo locked the camera for a week, and the only way out deleted every photo.
+  - Saving a reading opens You, where the cards it feeds are, not a comparison of one set of photos with itself.
+
 ---
 
 ## Phase 4 — Correlate (PRD §5)

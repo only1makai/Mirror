@@ -2,9 +2,10 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { signPhotos } from "@/lib/photos";
 import { formatDay } from "@/lib/day";
-import { lastFullSession, photosReopenOn } from "@/lib/photo-week";
+import { canRetake, lastFullSession, photosReopenOn } from "@/lib/photo-week";
 import { userTimeZone } from "@/lib/time-zone";
 import CaptureStudio from "./CaptureStudio";
+import RetakePhotos from "./RetakePhotos";
 import TabBar from "@/components/TabBar";
 import LoadError from "@/components/LoadError";
 
@@ -13,9 +14,11 @@ export const dynamic = "force-dynamic";
 async function PhotosDone({
   sessionId,
   reopens,
+  retake,
 }: {
   sessionId: string;
   reopens: string;
+  retake: boolean;
 }) {
   const supabase = await createClient();
   const { data: readings, error } = await supabase
@@ -50,6 +53,7 @@ async function PhotosDone({
         See your progress
         <span aria-hidden="true">›</span>
       </Link>
+      {retake && <RetakePhotos sessionId={sessionId} />}
     </div>
   );
 }
@@ -61,7 +65,11 @@ export default async function CapturePage() {
   if (last && reopens) {
     return (
       <div className="app-shell">
-        <PhotosDone sessionId={last.id} reopens={reopens} />
+        <PhotosDone
+          sessionId={last.id}
+          reopens={reopens}
+          retake={canRetake(last.captured_at)}
+        />
         <TabBar />
       </div>
     );

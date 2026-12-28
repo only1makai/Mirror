@@ -8,6 +8,14 @@ import { ANGLES, type Photo, type Session } from "@/lib/types";
 // of the product (PRD v1.2) and not a setting. The daily check-in has none.
 export const DAYS_BETWEEN_PHOTOS = 7;
 
+// Long enough to notice a blurry or badly lit set. Short enough that it can't
+// be used to take new photos every day.
+const RETAKE_HOURS = 24;
+
+export function canRetake(capturedAt: string): boolean {
+  return Date.now() - Date.parse(capturedAt) < RETAKE_HOURS * 3_600_000;
+}
+
 export type FullSession = Pick<
   Session,
   "id" | "captured_at" | "lighting_score"

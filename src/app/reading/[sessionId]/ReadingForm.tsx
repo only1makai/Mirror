@@ -263,7 +263,9 @@ export default function ReadingForm({
     // Still busy on success: a second tap while the next page loads would save
     // the reading twice.
     if (res.ok) {
-      router.push("/compare");
+      // You holds the cards this reading feeds. Progress has nothing to compare
+      // until there are two sets of photos.
+      router.push("/you");
       return;
     }
     setSaving(false);
@@ -359,8 +361,9 @@ export default function ReadingForm({
 
       <div className="card">
         <div className="field">
-          <label>Face shape</label>
+          <label htmlFor="face-shape">Face shape</label>
           <select
+            id="face-shape"
             className="select"
             value={primary}
             onChange={(e) => setPrimary(e.target.value)}
@@ -377,8 +380,9 @@ export default function ReadingForm({
           </select>
         </div>
         <div className="field">
-          <label>Skin type (optional)</label>
+          <label htmlFor="skin-type">Skin type (optional)</label>
           <select
+            id="skin-type"
             className="select"
             value={skinType}
             onChange={(e) => setSkinType(e.target.value)}
@@ -392,8 +396,9 @@ export default function ReadingForm({
           </select>
         </div>
         <div className="field" style={{ marginBottom: 0 }}>
-          <label>Hair type (optional)</label>
+          <label htmlFor="hair-type">Hair type (optional)</label>
           <select
+            id="hair-type"
             className="select"
             value={hairType}
             onChange={(e) => setHairType(e.target.value)}
@@ -411,8 +416,9 @@ export default function ReadingForm({
       <Fold title="Face shape details" summary={shapeSummary}>
         {!notSure && (
           <div className="field">
-            <label>Secondary (optional)</label>
+            <label htmlFor="face-shape-second">Secondary (optional)</label>
             <select
+              id="face-shape-second"
               className="select"
               value={secondary}
               onChange={(e) => setSecondary(e.target.value)}
@@ -429,8 +435,9 @@ export default function ReadingForm({
           </div>
         )}
         <div className="field">
-          <label>Jaw angle</label>
+          <label htmlFor="jaw-angle">Jaw angle</label>
           <select
+            id="jaw-angle"
             className="select"
             value={jawAngle}
             onChange={(e) => setJawAngle(e.target.value)}
@@ -446,8 +453,9 @@ export default function ReadingForm({
           </select>
         </div>
         <div className="field">
-          <label>Length divided by cheekbone width</label>
+          <label htmlFor="length-ratio">Length divided by cheekbone width</label>
           <input
+            id="length-ratio"
             className="input"
             inputMode="decimal"
             value={ratio}
@@ -456,8 +464,9 @@ export default function ReadingForm({
           />
         </div>
         <div className="field">
-          <label>Notes on the shape call</label>
+          <label htmlFor="shape-notes">Notes on the shape call</label>
           <textarea
+            id="shape-notes"
             className="textarea"
             rows={3}
             value={reasoning}
@@ -465,8 +474,9 @@ export default function ReadingForm({
           />
         </div>
         <div className="field">
-          <label>Photo quality note</label>
+          <label htmlFor="shape-photo-note">Photo quality note</label>
           <input
+            id="shape-photo-note"
             className="input"
             value={shapeFlag}
             onChange={(e) => setShapeFlag(e.target.value)}
@@ -487,16 +497,18 @@ export default function ReadingForm({
           </label>
         </div>
         <div className="field">
-          <label>Skin photo quality note</label>
+          <label htmlFor="skin-photo-note">Skin photo quality note</label>
           <input
+            id="skin-photo-note"
             className="input"
             value={skinFlag}
             onChange={(e) => setSkinFlag(e.target.value)}
           />
         </div>
         <div className="field">
-          <label>Hair photo quality note</label>
+          <label htmlFor="hair-photo-note">Hair photo quality note</label>
           <input
+            id="hair-photo-note"
             className="input"
             value={hairFlag}
             onChange={(e) => setHairFlag(e.target.value)}
@@ -551,8 +563,9 @@ export default function ReadingForm({
           show it clearly.
         </p>
         <div className="field">
-          <label>Summary</label>
+          <label htmlFor="traits-summary">Summary</label>
           <textarea
+            id="traits-summary"
             className="textarea"
             rows={2}
             value={summary}
@@ -561,8 +574,12 @@ export default function ReadingForm({
         </div>
         {vocab.dimorphismTraits.map((t) => (
           <div className="field" key={t.id}>
-            <label>{t.label}</label>
-            <div className="scale">
+            <label id={`trait-${t.id}`}>{t.label}</label>
+            <div
+              className="scale"
+              role="group"
+              aria-labelledby={`trait-${t.id}`}
+            >
               <button
                 type="button"
                 className={!traits[t.id] ? "on" : ""}
@@ -593,8 +610,9 @@ export default function ReadingForm({
         </p>
         <div className="row">
           <div className="field">
-            <label>Forehead width</label>
+            <label htmlFor="forehead-mm">Forehead width</label>
             <input
+              id="forehead-mm"
               className="input"
               inputMode="numeric"
               value={foreheadMm}
@@ -602,8 +620,9 @@ export default function ReadingForm({
             />
           </div>
           <div className="field">
-            <label>Cheekbone width</label>
+            <label htmlFor="cheekbone-mm">Cheekbone width</label>
             <input
+              id="cheekbone-mm"
               className="input"
               inputMode="numeric"
               value={cheekboneMm}
@@ -613,8 +632,9 @@ export default function ReadingForm({
         </div>
         <div className="row">
           <div className="field" style={{ marginBottom: 0 }}>
-            <label>Jaw width</label>
+            <label htmlFor="jaw-mm">Jaw width</label>
             <input
+              id="jaw-mm"
               className="input"
               inputMode="numeric"
               value={jawMm}
@@ -622,8 +642,9 @@ export default function ReadingForm({
             />
           </div>
           <div className="field" style={{ marginBottom: 0 }}>
-            <label>Face length</label>
+            <label htmlFor="length-mm">Face length</label>
             <input
+              id="length-mm"
               className="input"
               inputMode="numeric"
               value={lengthMm}
