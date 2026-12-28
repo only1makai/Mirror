@@ -35,13 +35,13 @@ These protect what's shipped before anything new gets built on top.
   - Adds a "Running a Reading locally" note: needs `ANTHROPIC_API_KEY`; run `node scripts/verify-vocab.mjs` first.
   - No other README content changes.
 
-- [ ] **1.2 Add unit tests for the vision schema and validator**
+- [x] **1.2 Add unit tests for the vision schema and validator**
   - Adds a lightweight test runner (prefer Node's built-in `node:test` or Vitest; justify the choice in the PR). New `npm test` script.
   - Tests run with no network and no env vars, using a fixture vocabulary object.
   - Covers: no `type` array anywhere in the built schema; every nullable enum is `anyOf` with no `null` inside `enum`; millimetre fields are absent from the schema; teeth is absent or always null; validator nulls an id not in the vocabulary and keeps one that is.
   - `npm test`, `npm run typecheck`, `npm run build` pass; raw output in PR.
 
-- [ ] **1.3 Add CI on pull requests**
+- [x] **1.3 Add CI on pull requests**
   - GitHub Actions workflow runs `npm ci`, `npm run typecheck`, `npm test`, `npm run build` on every PR to `main`.
   - Needs no repository secrets. If the build requires `NEXT_PUBLIC_*` values, use obvious placeholders in the workflow (e.g. `https://example.supabase.co`), never real ones.
   - The PR that adds it shows a green run.
