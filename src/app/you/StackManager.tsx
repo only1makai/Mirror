@@ -148,13 +148,17 @@ export default function StackManager({
 // Says when, what to look for, and whose number the date is. Never says
 // whether the product worked: that is the user's call.
 function JudgeDate({ item, today }: { item: ListedItem; today: string }) {
-  const early = tooEarlyUntil(item, today);
   const { product } = item;
+  const day = judgeOn(item);
+  if (!day || product?.is_habit) {
+    return <div className="muted">A quick fix, so there’s nothing to judge.</div>;
+  }
+  const early = tooEarlyUntil(item, today);
   return (
     <div className="muted">
       {early
         ? `Too early to tell until ${formatDay(early)}.`
-        : `You can judge it now, since ${formatShortDay(judgeOn(item))}.`}
+        : `You can judge it now, since ${formatShortDay(day)}.`}
       {product
         ? ` What to look for: ${product.judge_by} The date comes from ${product.judge_basis}.`
         : " That’s the longest wait, because Mirror doesn’t know what it is. Pick a kind for a closer date."}

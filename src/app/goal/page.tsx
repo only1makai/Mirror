@@ -133,6 +133,7 @@ async function GoalContent() {
           <div className="card">
             {waiting.map((i) => {
               const day = judgeOn(i);
+              if (!day) return null;
               return (
                 <div key={i.id} className="list-item">
                   <div>
@@ -208,7 +209,9 @@ async function Finished({
       .lte("logs.date", goal.target_on),
   ]);
   const error = days.error ?? steps.error;
-  const judged = items.filter((i) => !tooEarlyUntil(i, today));
+  const judged = items.filter(
+    (i) => judgeOn(i) && !tooEarlyUntil(i, today),
+  );
   const n = days.count ?? 0;
   const m = steps.count ?? 0;
 
