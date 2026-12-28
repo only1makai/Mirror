@@ -69,7 +69,8 @@ supabase/migrations/          0001_init (core tables, RLS, bucket), 0002_referen
                               0006_haircuts (haircut rules, hair answers, past cuts). Owner applies it before that PR is merged.
                               0007_routines (routine steps, product waiting times). Owner applies it before that PR is merged. Re-running 0002 undoes its text fixes, so run 0007 again after it.
                               0008_look_cards (facial hair, brow, lash, glasses and height advice, plus answers). Owner applies it before that PR is merged.
-                              0009_reading_attempts (cap on paid readings). Applied to production. 0010 is reserved for the tester switch.
+                              0009_reading_attempts (cap on paid readings). Applied to production.
+                              0010_testers (people the owner lets past the weekly limits). Run again if 0009 is ever re-run.
                               0011_goals (goals, and which products are fine to start close to an event). Owner applies it, after 0007, before that PR is merged.
                               0012_routine_effort (the Simple, Standard or Extra setting and its steps). Owner applies it, after 0007 and 0011, before that PR is merged.
 scripts/                      Node scripts: run-migration, verify-*, seed-compare, inventory-0b, wipe-0b,
@@ -149,7 +150,7 @@ src/lib/
 |---|---|
 | No scoring, anywhere, enforced in schema | The product thesis. Scoring norms don't generalize; adding a number rebuilds the thing Mirror replaces. |
 | Vision output is a suggestion, never an authoritative write | Photo-based face-shape classification tested unreliable on this project (see `0003_readings.sql`). The manual path is the trusted one. |
-| Automatic readings are capped: 2 per set of photos, 4 per person in 7 days, 100 for everyone in 30 days | Each one is a paid call on the owner's account and anyone can sign up. The limits live in Postgres, where a user's own key can't change them (`0009_reading_attempts`, applied by the owner before the cap is merged). |
+| Automatic readings are capped: 2 per set of photos, 4 per person in 7 days, 100 for everyone in 30 days | Each one is a paid call on the owner's account and anyone can sign up. The limits live in Postgres, where a user's own key can't change them (`0009_reading_attempts`, applied by the owner before the cap is merged). People in `testers` (`0010`) skip only the per-person limit; the list is edited in the Supabase dashboard, never from the app. |
 | `face_shape_source` records model vs. manual | Keeps the suggestion/override split in the data, not just the UI. |
 | Face shape needs an answer, and "Not sure" is one | Stored as a null `face_shape_primary_id` with a null source (`0005`). A forced guess would be treated as fact by everything built on it. The form still blocks an unanswered question. |
 | A goal names an event, never something to fix, and its plan comes from the date only | Dates can feed worry about looks. So there is no "percent ready", no body or weight goal, no extra photos near the day, and the look back counts days and steps, not looks (`0011_goals`). |

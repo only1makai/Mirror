@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { signPhotos } from "@/lib/photos";
+import { isTester } from "@/lib/tester";
 import { formatDay } from "@/lib/day";
 import { canRetake, lastFullSession, photosReopenOn } from "@/lib/photo-week";
 import { userTimeZone } from "@/lib/time-zone";
@@ -26,6 +27,7 @@ async function PhotosDone({
     .select("id")
     .eq("session_id", sessionId)
     .limit(1);
+  const tester = await isTester();
 
   return (
     <div className="container">
@@ -41,6 +43,14 @@ async function PhotosDone({
           mostly show different light. Your daily check-in stays open.
         </p>
       </div>
+      {/* A link, not an open camera, so testers can still get back to an
+          unfinished reading. */}
+      {tester && (
+        <Link href="/capture?again=1" className="card link-row">
+          Take another set now (you’re a tester)
+          <span aria-hidden="true">›</span>
+        </Link>
+      )}
       {/* Without this, leaving the form early would lose the reading for good,
           because retaking the photos to get back to it is no longer possible. */}
       {!error && readings.length === 0 && (
@@ -58,11 +68,17 @@ async function PhotosDone({
   );
 }
 
-export default async function CapturePage() {
+export default async function CapturePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ again?: string }>;
+}) {
+  // Anyone can type ?again=1, so the tester check happens here as well.
+  const again = (await searchParams).again === "1" && (await isTester());
   const { session: last, error: lastError } = await lastFullSession();
   const reopens = photosReopenOn(last?.captured_at, await userTimeZone());
 
-  if (last && reopens) {
+  if (last && reopens && !again) {
     return (
       <div className="app-shell">
         <PhotosDone

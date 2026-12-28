@@ -6,6 +6,7 @@ import { ANGLES, type Photo, type Session } from "@/lib/types";
 // Mirror is for week-to-week change. Checking your face more often than that
 // shows nothing new and tends to make people feel worse, so the limit is part
 // of the product (PRD v1.2) and not a setting. The daily check-in has none.
+// Only testers can skip it (src/lib/tester.ts).
 export const DAYS_BETWEEN_PHOTOS = 7;
 
 // Long enough to notice a blurry or badly lit set. Short enough that it can't

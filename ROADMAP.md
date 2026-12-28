@@ -56,6 +56,9 @@ These protect what's shipped before anything new gets built on top.
   - At most 2 per set of photos, 4 per person in 7 days and 100 for everyone in 30 days. Needs migration `0009`, before the Claude key is added.
   - Leaving an unsaved reading and coming back on the same device doesn't call Claude again.
 
+- [x] **1.6 Let testers past the weekly reading limit** (owner request, 2026-12-28)
+  - The owner adds a friend's email to the `testers` table in the Supabase dashboard. They skip the 4 in 7 days; 2 per set of photos and 100 for everyone still apply. Needs migration `0010`.
+
 ---
 
 ## Phase 2 — Readings in production
@@ -76,6 +79,11 @@ These protect what's shipped before anything new gets built on top.
   - Never shows `model_version` or any confidence value to the user.
   - Acceptance: revisiting a session with a reading makes zero calls to `/api/readings/suggest` (check the dev-server log).
 
+- [x] **2.4 Self-timer for the three photos** (owner's revised plan, 2026-12-26)
+  - One tap takes every angle that has no photo yet, so the user can prop the phone up and step back. A close selfie widens the nose.
+  - Beeps before each photo, because the screen can't be seen in profile. Single shots by hand still work.
+  - Owner step: try it on a phone, with sound on.
+
 ---
 
 ## Phase 3 — PRD gaps in shipped features
@@ -93,6 +101,7 @@ These protect what's shipped before anything new gets built on top.
 - [x] **3.3 Capture frequency soft cap** (PRD v1.2, marked "keep in scope")
   - Starting a new capture session before N days since the last one shows a block with the date it reopens. Log stays open daily.
   - N comes from a single constant. N = 7, from the owner's revised plan (Q5).
+  - People on the testers list (`0010`) can skip it. Everyone else waits.
 
 - [x] **3.4 Four tabs and the morning check-in** (owner request, 2026-12-26)
   - Tabs are Today, Scan, You and Progress: at the bottom on a phone, a side menu on a laptop. Stack moves under You.
