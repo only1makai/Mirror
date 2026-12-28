@@ -96,6 +96,7 @@ These protect what's shipped before anything new gets built on top.
 - [x] **3.3 Capture frequency soft cap** (PRD v1.2, marked "keep in scope")
   - Starting a new capture session before N days since the last one shows a block with the date it reopens. Log stays open daily.
   - N comes from a single constant. N = 7, from the owner's revised plan (Q5).
+  - People on the testers list (`0010`) can skip it. Everyone else waits.
 
 - [x] **3.4 Four tabs and the morning check-in** (owner request, 2026-12-26)
   - Tabs are Today, Scan, You and Progress: at the bottom on a phone, a side menu on a laptop. Stack moves under You.

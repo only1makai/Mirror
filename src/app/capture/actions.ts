@@ -3,6 +3,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { formatDay } from "@/lib/day";
 import { lastFullSession, photosReopenOn } from "@/lib/photo-week";
+import { isTester } from "@/lib/tester";
 import { userTimeZone } from "@/lib/time-zone";
 import { type Angle } from "@/lib/types";
 import { ANGLES, PHOTO_BUCKET } from "@/lib/types";
@@ -26,7 +27,7 @@ export async function createSession(): Promise<CreateSessionResult> {
     last.session?.captured_at,
     await userTimeZone(),
   );
-  if (reopens) {
+  if (reopens && !(await isTester())) {
     return {
       ok: false,
       error: `This week’s photos are already saved. Your next photos open on ${formatDay(reopens)}.`,
