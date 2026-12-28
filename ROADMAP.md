@@ -79,6 +79,11 @@ These protect what's shipped before anything new gets built on top.
   - Never shows `model_version` or any confidence value to the user.
   - Acceptance: revisiting a session with a reading makes zero calls to `/api/readings/suggest` (check the dev-server log).
 
+- [x] **2.4 Self-timer for the three photos** (owner's revised plan, 2026-12-26)
+  - One tap takes every angle that has no photo yet, so the user can prop the phone up and step back. A close selfie widens the nose.
+  - Beeps before each photo, because the screen can't be seen in profile. Single shots by hand still work.
+  - Owner step: try it on a phone, with sound on.
+
 ---
 
 ## Phase 3 — PRD gaps in shipped features
