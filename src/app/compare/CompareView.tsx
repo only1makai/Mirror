@@ -1,7 +1,8 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { ANGLES, ANGLE_LABEL, type Angle } from "@/lib/types";
 
 export type SessionView = {
@@ -35,6 +36,24 @@ export default function CompareView({ sessions }: { sessions: SessionView[] }) {
   const [exportMsg, setExportMsg] = useState<string | null>(null);
   const sliderRef = useRef<HTMLDivElement>(null);
 
+  // Photo links last five minutes, so a page left open, or a phone app reopened
+  // hours later, shows broken photos on the next pick. Fetching the page again
+  // makes new links. Once a minute at most, so a photo that can't load at all
+  // ends in a message and not a loop.
+  const router = useRouter();
+  const lastRefresh = useRef(0);
+  const [photosFailed, setPhotosFailed] = useState(false);
+  useEffect(() => setPhotosFailed(false), [sessions]);
+
+  function reloadPhotos() {
+    lastRefresh.current = Date.now();
+    router.refresh();
+  }
+  function onPhotoError() {
+    if (Date.now() - lastRefresh.current > 60_000) reloadPhotos();
+    else setPhotosFailed(true);
+  }
+
   if (sessions.length === 0) {
     return (
       <div className="container">
@@ -58,6 +77,8 @@ export default function CompareView({ sessions }: { sessions: SessionView[] }) {
   const aUrl = a.urls[angle];
   const bUrl = b.urls[angle];
   const bothPresent = aUrl && bUrl;
+  const aAlt = `${ANGLE_LABEL[angle]}, ${fmt(a.captured_at)}`;
+  const bAlt = `${ANGLE_LABEL[angle]}, ${fmt(b.captured_at)}`;
 
   function onDrag(clientX: number) {
     const el = sliderRef.current;
@@ -129,11 +150,31 @@ export default function CompareView({ sessions }: { sessions: SessionView[] }) {
         <span className="pill">{sessions.length} sessions</span>
       </div>
 
+      {sessions.length === 1 && (
+        <p className="muted">
+          These are your first photos, so both sides show the same ones. Your
+          next set will appear beside them.
+        </p>
+      )}
+      {photosFailed && (
+        <div className="banner danger" role="alert">
+          Some photos didn’t load.
+          <button
+            className="btn ghost"
+            style={{ marginTop: 10 }}
+            onClick={reloadPhotos}
+          >
+            Load photos again
+          </button>
+        </div>
+      )}
+
       <div className="angle-tabs">
         {ANGLES.map((ang) => (
           <button
             key={ang}
             className={ang === angle ? "current" : ""}
+            aria-pressed={ang === angle}
             onClick={() => setAngle(ang)}
           >
             {ANGLE_LABEL[ang]}
@@ -167,6 +208,18 @@ export default function CompareView({ sessions }: { sessions: SessionView[] }) {
         <div
           ref={sliderRef}
           className="compare-slider"
+          role="slider"
+          tabIndex={0}
+          aria-label="Reveal more of the left or right photo"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.round(split)}
+          onKeyDown={(e) => {
+            const step = { ArrowLeft: -5, ArrowRight: 5 }[e.key];
+            if (!step) return;
+            e.preventDefault();
+            setSplit((s) => Math.max(0, Math.min(100, s + step)));
+          }}
           style={{ ["--split" as string]: `${split}%` }}
           onPointerDown={(e) => {
             (e.target as HTMLElement).setPointerCapture?.(e.pointerId);
@@ -177,9 +230,20 @@ export default function CompareView({ sessions }: { sessions: SessionView[] }) {
           }}
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={aUrl} alt="A" draggable={false} />
+          <img
+            src={aUrl}
+            alt={aAlt}
+            draggable={false}
+            onError={onPhotoError}
+          />
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img className="top-layer" src={bUrl} alt="B" draggable={false} />
+          <img
+            className="top-layer"
+            src={bUrl}
+            alt={bAlt}
+            draggable={false}
+            onError={onPhotoError}
+          />
           <div className="compare-handle" style={{ left: `${split}%` }} />
         </div>
       )}
@@ -188,20 +252,21 @@ export default function CompareView({ sessions }: { sessions: SessionView[] }) {
         <div className="side-by-side">
           <div className="frame">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={aUrl} alt="A" />
+            <img src={aUrl} alt={aAlt} onError={onPhotoError} />
           </div>
           <div className="frame">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={bUrl} alt="B" />
+            <img src={bUrl} alt={bAlt} onError={onPhotoError} />
           </div>
         </div>
       )}
 
       <div className="row" style={{ marginTop: 10 }}>
         <div>
-          <label>Left — {fmt(a.captured_at)}</label>
+          <label htmlFor="compare-left">Left — {fmt(a.captured_at)}</label>
           <select
             className="select"
+            id="compare-left"
             value={clampA}
             onChange={(e) => setAIdx(Number(e.target.value))}
           >
@@ -214,9 +279,10 @@ export default function CompareView({ sessions }: { sessions: SessionView[] }) {
           </select>
         </div>
         <div>
-          <label>Right — {fmt(b.captured_at)}</label>
+          <label htmlFor="compare-right">Right — {fmt(b.captured_at)}</label>
           <select
             className="select"
+            id="compare-right"
             value={clampB}
             onChange={(e) => setBIdx(Number(e.target.value))}
           >
@@ -232,8 +298,11 @@ export default function CompareView({ sessions }: { sessions: SessionView[] }) {
 
       {usable.length > 1 && (
         <div style={{ marginTop: 16 }}>
-          <label>Timeline scrub (moves the right image)</label>
+          <label htmlFor="compare-timeline">
+            Timeline scrub (moves the right image)
+          </label>
           <input
+            id="compare-timeline"
             type="range"
             min={0}
             max={sessions.length - 1}

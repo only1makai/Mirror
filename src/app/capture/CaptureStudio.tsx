@@ -50,6 +50,24 @@ function meanLuminance(canvas: HTMLCanvasElement): number {
   return sum / n;
 }
 
+// The browser's own words here are "Permission denied" at best, and a crash
+// message when an in-app browser has no camera support at all.
+function cameraProblem(e: unknown): string {
+  if (!navigator.mediaDevices?.getUserMedia) {
+    return "This browser can’t open the camera. Open Mirror in Safari or Chrome instead.";
+  }
+  switch (e instanceof Error ? e.name : "") {
+    case "NotAllowedError":
+      return "Mirror isn’t allowed to use your camera. Allow it for this site in your browser’s settings, then try again.";
+    case "NotFoundError":
+      return "No camera was found on this device.";
+    case "NotReadableError":
+      return "Another app may be using the camera. Close it, then try again.";
+    default:
+      return "The camera didn’t open.";
+  }
+}
+
 export default function CaptureStudio({
   ghosts,
   prevLighting,
@@ -62,6 +80,8 @@ export default function CaptureStudio({
   const router = useRouter();
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  // A session whose save failed partway and hasn't been cleared yet.
+  const unfinishedRef = useRef<string | null>(null);
 
   const [phase, setPhase] = useState<"checklist" | "capturing" | "saving">(
     hasPrevSession ? "capturing" : "checklist",
@@ -103,9 +123,7 @@ export default function CaptureStudio({
         }
       } catch (e) {
         if (cancelled) return;
-        setCamError(
-          e instanceof Error ? e.message : "Camera unavailable. Grant permission.",
-        );
+        setCamError(cameraProblem(e));
       }
     }
 
@@ -186,16 +204,25 @@ export default function CaptureStudio({
     setSaveError(null);
     setProgress("Creating session…");
 
-    const created = await createSession();
-    if (!created.ok) {
-      setSaveError(created.error);
-      setPhase("capturing");
-      return;
-    }
-    const { sessionId, userId } = created;
-    const supabase = createClient();
-
+    // A server action rejects when the connection drops, so every call is
+    // inside the try. Outside it, a lost connection left this screen on
+    // "Creating session…" for good, and reloading threw the photos away.
     try {
+      if (unfinishedRef.current) {
+        const cleared = await discardSession(unfinishedRef.current);
+        if (!cleared.ok) throw new Error(cleared.error);
+        unfinishedRef.current = null;
+      }
+      const created = await createSession();
+      if (!created.ok) {
+        setSaveError(created.error);
+        setPhase("capturing");
+        return;
+      }
+      const { sessionId, userId } = created;
+      unfinishedRef.current = sessionId;
+      const supabase = createClient();
+
       for (const a of ANGLES) {
         const cap = captures[a]!;
         setProgress(`Uploading ${ANGLE_LABEL[a]}…`);
@@ -215,7 +242,12 @@ export default function CaptureStudio({
         if (!rowRes.ok) throw new Error(`Save row (${a}): ${rowRes.error}`);
       }
       setProgress("Finishing…");
-      await finalizeSession(sessionId, front ? front.luminance : null);
+      unfinishedRef.current = null;
+      // Only the lighting comparison depends on this. The photos are already
+      // saved, so its failure must not throw them away.
+      await finalizeSession(sessionId, front ? front.luminance : null).catch(
+        () => {},
+      );
       streamRef.current?.getTracks().forEach((t) => t.stop());
       // Straight into the reading form, which reads these three photos and
       // pre-fills itself. The session and its photos are already saved by
@@ -223,9 +255,21 @@ export default function CaptureStudio({
       // by hand, never the capture they just took.
       router.push(`/reading/${sessionId}`);
     } catch (e) {
-      await discardSession(sessionId);
-      setSaveError(e instanceof Error ? e.message : "Save failed");
+      console.error("capture save failed", e);
+      // Offline, this fails too. The ref keeps the id, so the next try clears
+      // the half-saved session before starting a new one.
+      if (unfinishedRef.current) {
+        const cleared = await discardSession(unfinishedRef.current).catch(
+          () => ({ ok: false }),
+        );
+        if (cleared.ok) unfinishedRef.current = null;
+      }
+      setSaveError(
+        "Your photos didn’t save. They’re still here, so check your connection and tap Save session again.",
+      );
       setPhase("capturing");
+      // The message is at the top of the page, and the button at the bottom.
+      window.scrollTo({ top: 0 });
     }
   }
 

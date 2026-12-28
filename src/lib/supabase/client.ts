@@ -1,7 +1,7 @@
 "use client";
 
 import { createBrowserClient } from "@supabase/ssr";
-import { timeoutFetch } from "./timeout-fetch";
+import { timeoutFetch, UPLOAD_TIMEOUT_MS } from "./timeout-fetch";
 
 // Browser client — reads the auth session from cookies written by the server.
 // No auth flow runs through here: sign-in is a Server Action, so the flowType
@@ -15,6 +15,11 @@ export function createClient() {
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     // Bounds the capture uploads too — a stalled upload otherwise leaves the
     // capture screen on "Uploading…" with no way out but a reload.
-    { global: { fetch: timeoutFetch } },
+    {
+      global: {
+        fetch: (input: RequestInfo | URL, init?: RequestInit) =>
+          timeoutFetch(input, init, UPLOAD_TIMEOUT_MS),
+      },
+    },
   );
 }

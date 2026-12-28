@@ -5,6 +5,7 @@ import { formatDay } from "@/lib/day";
 import { lastFullSession, photosReopenOn } from "@/lib/photo-week";
 import { userTimeZone } from "@/lib/time-zone";
 import { type Angle } from "@/lib/types";
+import { ANGLES, PHOTO_BUCKET } from "@/lib/types";
 
 export type CreateSessionResult =
   | { ok: true; sessionId: string; userId: string }
@@ -77,8 +78,27 @@ export async function finalizeSession(
   return { ok: true };
 }
 
-// If the user abandons mid-session, drop the empty session row.
-export async function discardSession(sessionId: string): Promise<void> {
+// Clears a session whose save failed partway. Files first, then the row, for
+// the same reason as resetFaceHistory: deleting only the row left face photos
+// in storage with nothing pointing at them.
+export async function discardSession(
+  sessionId: string,
+): Promise<{ ok: boolean; error?: string }> {
   const supabase = await createClient();
-  await supabase.from("sessions").delete().eq("id", sessionId);
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { ok: false, error: "Not authenticated" };
+
+  const { error: storageError } = await supabase.storage
+    .from(PHOTO_BUCKET)
+    .remove(ANGLES.map((a) => `${user.id}/${sessionId}/${a}.jpg`));
+  if (storageError) return { ok: false, error: storageError.message };
+
+  const { error } = await supabase
+    .from("sessions")
+    .delete()
+    .eq("id", sessionId);
+  if (error) return { ok: false, error: error.message };
+  return { ok: true };
 }

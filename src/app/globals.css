@@ -6,8 +6,9 @@
   --text: #e8eaf0;
   --muted: #9aa0b0;
   --accent: #6ea8fe;
-  --accent-strong: #4a89ff;
+  --accent-strong: #2b6be8;
   --danger: #ff6b6b;
+  --danger-strong: #d33f3f;
   --warn: #ffcc66;
   --ok: #6ee7a8;
   --radius: 14px;
@@ -105,7 +106,7 @@ h2 {
   color: var(--text);
 }
 .btn.danger {
-  background: var(--danger);
+  background: var(--danger-strong);
   color: white;
 }
 
@@ -118,7 +119,8 @@ h2 {
   border-radius: 10px;
   color: var(--text);
   padding: 11px 12px;
-  font-size: 15px;
+  /* Under 16px, an iPhone zooms the page in when the field is tapped. */
+  font-size: 16px;
 }
 .textarea {
   resize: vertical;
@@ -397,7 +399,8 @@ label {
   border-radius: var(--radius);
   overflow: hidden;
   user-select: none;
-  touch-action: none;
+  /* The photo fills most of a phone, so up and down has to scroll the page. */
+  touch-action: pan-y;
 }
 .compare-slider img {
   position: absolute;
@@ -586,6 +589,9 @@ label {
   padding: 20px;
   width: 100%;
   max-width: 400px;
+}
+.modal:focus {
+  outline: none;
 }
 .modal p {
   margin: 0 0 8px;

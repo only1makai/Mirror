@@ -1,4 +1,5 @@
 import { createServerClient } from "@supabase/ssr";
+import { isAuthRetryableFetchError } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
 // Relative, not "@/": this module is pulled into the middleware bundle, which
 // is emitted without tsconfig path resolution.
@@ -40,6 +41,7 @@ export async function updateSession(request: NextRequest) {
 
   const {
     data: { user },
+    error,
   } = await supabase.auth.getUser();
 
   const path = request.nextUrl.pathname;
@@ -49,7 +51,13 @@ export async function updateSession(request: NextRequest) {
     path.startsWith("/_next") ||
     path === "/manifest.webmanifest" ||
     path === "/sw.js" ||
+    path === "/offline.html" ||
     path.startsWith("/icons");
+
+  // Supabase not answering says nothing about who this is. Sending the user to
+  // sign in again would be wrong, and couldn't work anyway. Let the page load:
+  // it shows the failure, and row level security still guards the data.
+  if (isAuthRetryableFetchError(error)) return response;
 
   if (!user && !isPublic) {
     const url = request.nextUrl.clone();

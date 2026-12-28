@@ -17,6 +17,8 @@ const nextConfig = {
         headers: [
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "Referrer-Policy", value: "no-referrer" },
+          // No other site may show Mirror in a frame and trick a tap.
+          { key: "X-Frame-Options", value: "DENY" },
         ],
       },
     ];

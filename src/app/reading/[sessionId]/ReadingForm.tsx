@@ -255,10 +255,19 @@ export default function ReadingForm({
           notes: v.notes.trim() === "" ? null : v.notes.trim(),
         })),
       model_version: modelVersion,
-    });
+    }).catch(() => ({
+      ok: false as const,
+      message:
+        "No connection, so this wasn’t saved. Your answers are still here. Try again.",
+    }));
+    // Still busy on success: a second tap while the next page loads would save
+    // the reading twice.
+    if (res.ok) {
+      router.push("/compare");
+      return;
+    }
     setSaving(false);
-    if (res.ok) router.push("/compare");
-    else setSaveError(res.message);
+    setSaveError(res.message);
   }
 
   // Saving records what is inside closed sections too, so each one has to say

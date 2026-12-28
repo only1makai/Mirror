@@ -1,33 +1,29 @@
-// Minimal service worker — enables PWA install. Network-first for the app
-// shell; deliberately does NOT cache photos or any Supabase responses (private
-// signed URLs must not be persisted).
-const SHELL = "mirror-shell-v1";
+// Minimal service worker: enables PWA install, and shows a plain "you're
+// offline" page when a page can't be reached. It never stores the app's own
+// pages, photos or any Supabase response. They are private, and an old copy of
+// Today would look current. The new cache name clears the copies v1 kept.
+const CACHE = "mirror-offline-v2";
+const OFFLINE = "/offline.html";
 
 self.addEventListener("install", (event) => {
   self.skipWaiting();
-  event.waitUntil(
-    caches.open(SHELL).then((cache) => cache.addAll(["/", "/login"]).catch(() => {})),
-  );
+  event.waitUntil(caches.open(CACHE).then((cache) => cache.add(OFFLINE)));
 });
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== SHELL).map((k) => caches.delete(k))),
+      Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))),
     ),
   );
   self.clients.claim();
 });
 
 self.addEventListener("fetch", (event) => {
-  const url = new URL(event.request.url);
-  // Never touch cross-origin (Supabase) or non-GET requests.
-  if (event.request.method !== "GET" || url.origin !== self.location.origin) {
-    return;
-  }
+  if (event.request.mode !== "navigate") return;
   event.respondWith(
-    fetch(event.request)
-      .then((res) => res)
-      .catch(() => caches.match(event.request).then((c) => c || Response.error())),
+    fetch(event.request).catch(() =>
+      caches.match(OFFLINE).then((page) => page || Response.error()),
+    ),
   );
 });
