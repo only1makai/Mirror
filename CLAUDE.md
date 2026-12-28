@@ -52,6 +52,8 @@ npm test             # unit tests, no network or keys
 3. `npm test` passes (Node 22.18 or later)
 4. If you touched `src/lib/vision/` or `0002_reference.sql`: `node scripts/verify-vocab.mjs` passes. It needs network access to the Supabase project; if you can't reach it, say so in the PR instead of claiming it passed.
 
+4. If you touched `src/lib/hair/pick.ts`: `node --test scripts/hair-picks.test.mjs` passes. If you changed haircut rows: `node scripts/verify-haircuts.mjs` passes (needs the database, like 3).
+
 Paste raw command output into the PR description. The owner checks claims against raw output and rejects prose summaries of results.
 
 The Supabase project is on the free tier and auto-pauses after about a week idle. "fetch failed" on every query usually means it's paused, not that the code is broken. Report it and stop; only the owner can resume it.
@@ -62,25 +64,44 @@ The Supabase project is on the free tier and auto-pauses after about a week idle
 mirror-prd.md                 Product spec (v0.1 + v1.1/v1.2 captured ideas). Source of intent.
 supabase/migrations/          0001_init (core tables, RLS, bucket), 0002_reference (reference taxonomy + seed),
                               0003_readings (readings + two finding tables). Applied to production.
+                              0004_skin_change (logs.skin_change). Owner applies it before the check-in is merged.
+                              0005_face_shape_not_sure (face shape may be null). Owner applies it before that PR is merged.
+                              0006_haircuts (haircut rules, hair answers, past cuts). Owner applies it before that PR is merged.
+                              0007_routines (routine steps, product waiting times). Owner applies it before that PR is merged. Re-running 0002 undoes its text fixes, so run 0007 again after it.
+                              0008_look_cards (facial hair, brow, lash, glasses and height advice, plus answers). Owner applies it before that PR is merged.
+                              0009_reading_attempts (cap on paid readings). Applied to production.
+                              0010_testers (people the owner lets past the weekly limits). Run again if 0009 is ever re-run.
+                              0011_goals (goals, and which products are fine to start close to an event). Owner applies it, after 0007, before that PR is merged.
 scripts/                      Node scripts: run-migration, verify-*, seed-compare, inventory-0b, wipe-0b,
                               otp-diagnose, gen-icons. Several touch production. See "Never".
 src/middleware.ts             Session refresh. Uses a RELATIVE import on purpose (see Conventions).
 src/app/
-  page.tsx                    Home
+  page.tsx, CheckIn.tsx       Today: ten-second check-in (skin tap + routine ticks, saves on tap), one tip
+  actions.ts                  saveCheckIn (writes only the columns it is given)
+  goal/                       What you're getting ready for: the plan, change of plans, and the look back after the day
   login/                      Email OTP sign-in
   capture/                    CaptureStudio: three-angle capture, ghost overlay, upload, lighting check
   compare/                    Side-by-side, slider, timeline scrub, PNG export
-  log/                        Daily log
-  stack/                      Product stack
+  you/                        You: about you, Your look links, care routines, product stack
+  you/hair/, you/barber/      Hair card (three cuts, past cuts, keep/change/not again) and barber card
+  you/beard/, brows/, glasses/  The other Your look cards. Their saves are in you/look-actions.ts
+  log/, stack/                Redirects to / and /you
   reading/[sessionId]/        Reading review form + submit action (the only writer of readings)
   api/readings/suggest/       Vision route: returns a draft, only counts the attempt
   account/                    Reset face history (two-stage confirm)
-src/components/               Modal, LoadError, TabBar
+src/components/               Modal, LoadError, TabBar (bottom bar on phones, side menu from 1024px), PageLoading
 src/lib/
   anthropic.ts                Lazy server-only client, timeouts, VISION_MODEL, READING_MODEL_VERSION
   vision/                     images (fetch + downscale), reference (live vocab), schema, prompt,
                               suggest (model call), validate
   supabase/                   client, server, middleware helpers, timeout-fetch
+  day.ts, time-zone.ts        Calendar days in the user's own time zone, never UTC
+  photo-week.ts               The weekly photo limit and the last complete session
+  hair/                       pick (the rules, no imports), load (answers + tables), ask (the two-week question)
+  look/                       beard (the rules, type imports only), load (tips + answers), ask (the two-week question)
+  goal.ts, goal-load.ts       Goals: the plan that works back from a date (the rules, type imports only besides day.ts), and the current goal
+  tips.ts                     The fixed, sourced tip list for Today
+  routine.ts                  Care routines and "too early to tell" dates
   photos.ts, types.ts, otp.ts
 ```
 
@@ -92,6 +113,7 @@ src/lib/
 - RLS is default-deny and owner-only on every user table. One `for all` policy per table, matching `0001_init.sql`.
 - Child tables carry no `user_id`. Ownership is derived with `EXISTS` back to `sessions.user_id`, so there is one copy of "who owns this."
 - `reference_*` tables are world-readable (`for select using (true)`) and are the controlled vocabularies. Classification columns are real foreign keys into them.
+- Care advice lives in `reference_routine_steps` and `reference_products`, never in components. Every row needs a `basis` (whose advice it is) and a source link that says the same thing. Leave out anything a doctor should decide.
 - Header comment on every migration explaining what and why.
 
 **Supabase calls**
@@ -127,9 +149,13 @@ src/lib/
 |---|---|
 | No scoring, anywhere, enforced in schema | The product thesis. Scoring norms don't generalize; adding a number rebuilds the thing Mirror replaces. |
 | Vision output is a suggestion, never an authoritative write | Photo-based face-shape classification tested unreliable on this project (see `0003_readings.sql`). The manual path is the trusted one. |
-| Automatic readings are capped: 2 per set of photos, 4 per person in 7 days, 100 for everyone in 30 days | Each one is a paid call on the owner's account and anyone can sign up. The limits live in Postgres, where a user's own key can't change them (`0009_reading_attempts`, applied by the owner before the cap is merged). |
+| Automatic readings are capped: 2 per set of photos, 4 per person in 7 days, 100 for everyone in 30 days | Each one is a paid call on the owner's account and anyone can sign up. The limits live in Postgres, where a user's own key can't change them (`0009_reading_attempts`, applied by the owner before the cap is merged). People in `testers` (`0010`) skip only the per-person limit; the list is edited in the Supabase dashboard, never from the app. |
 | `face_shape_source` records model vs. manual | Keeps the suggestion/override split in the data, not just the UI. |
-| `face_shape_primary_id` is `NOT NULL` | A reading without a primary shape is incomplete; the form blocks submit on it. |
+| Face shape needs an answer, and "Not sure" is one | Stored as a null `face_shape_primary_id` with a null source (`0005`). A forced guess would be treated as fact by everything built on it. The form still blocks an unanswered question. |
+| A goal names an event, never something to fix, and its plan comes from the date only | Dates can feed worry about looks. So there is no "percent ready", no body or weight goal, no extra photos near the day, and the look back counts days and steps, not looks (`0011_goals`). |
+| Haircut picks are fixed rules over `reference_haircuts` and `reference_haircut_advice` | The owner edits the rows; no model is involved, so the same answers give the same picks. Hair rules cuts out, a cut the user kept goes first, face shape only reorders. Never rank, tier or score a cut. |
+| A face shape corrected on the hair card beats a later suggested one | Stored on `hair_profiles`. Only a shape the user picks by hand on a later scan replaces it. |
+| Photos open once every 7 calendar days | Weekly change is the signal; more checking adds none. `DAYS_BETWEEN_PHOTOS` in `src/lib/photo-week.ts`, checked by the page and again on save. |
 | No `user_id` on child tables | Ownership can't drift from the parent session. |
 | Single-player only | Privacy. Multi-user would make privacy the hardest part of the build. |
 | Private bucket, signed URLs (5-minute TTL), no third-party analytics on photo routes | Face photos are among the most sensitive data a person can hand an app. |

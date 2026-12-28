@@ -30,6 +30,17 @@ export type Photo = {
   created_at: string;
 };
 
+// logs.skin_change's CHECK constraint (0004_skin_change.sql). The user's own
+// words about their own skin. Not a scale: never number, average or rank them.
+export const SKIN_CHANGES = ["better", "same", "worse"] as const;
+export type SkinChange = (typeof SKIN_CHANGES)[number];
+
+export const SKIN_CHANGE_LABEL: Record<SkinChange, string> = {
+  better: "Better",
+  same: "Same",
+  worse: "Worse",
+};
+
 export type Log = {
   id: string;
   user_id: string;
@@ -42,6 +53,7 @@ export type Log = {
   breakout_zones: string[];
   dryness: number | null;
   irritation: boolean;
+  skin_change: SkinChange | null;
   created_at: string;
 };
 
@@ -52,8 +64,21 @@ export type StackItem = {
   category: string | null;
   started_at: string | null;
   ended_at: string | null;
-  schedule: "am" | "pm" | "both" | null;
+  schedule: Schedule | null;
+  // One of reference_products' kinds, or null for anything else the user typed.
+  product_category: string | null;
   created_at: string;
+};
+
+// 'wash' is for hair products used on wash days, which aren't daily for most
+// people, so they stay out of the morning and night lists.
+export type Schedule = "am" | "pm" | "both" | "wash";
+
+export const SCHEDULE_LABEL: Record<Schedule, string> = {
+  am: "Morning",
+  pm: "Night",
+  both: "Twice a day",
+  wash: "Wash days",
 };
 
 export const PHOTO_BUCKET = "photos";

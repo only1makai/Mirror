@@ -1,24 +1,6 @@
-import { createClient } from "@/lib/supabase/server";
-import { type StackItem } from "@/lib/types";
-import StackManager from "./StackManager";
-import TabBar from "@/components/TabBar";
+import { redirect } from "next/navigation";
 
-export const dynamic = "force-dynamic";
-
-export default async function StackPage() {
-  const supabase = await createClient();
-  const { data: items } = await supabase
-    .from("stack_items")
-    .select("*")
-    .order("created_at", { ascending: false });
-
-  const active = (items ?? []).filter((i) => !i.ended_at) as StackItem[];
-  const ended = (items ?? []).filter((i) => i.ended_at) as StackItem[];
-
-  return (
-    <div className="app-shell">
-      <StackManager active={active} ended={ended} />
-      <TabBar />
-    </div>
-  );
+// Stack now lives under You. Kept so old links and bookmarks still land.
+export default function StackPage() {
+  redirect("/you");
 }

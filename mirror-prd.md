@@ -32,7 +32,7 @@ Guided three-angle photo session.
 
 - Camera overlay with ghost outline from your **last** session — user aligns to it before shooting. This is the whole trick: alignment consistency without measurement.
 - Angles: front, left profile, right profile
-- Capture checklist enforced in UI: natural light, no flash, arm's length, neutral expression, post-shower
+- Capture checklist enforced in UI: natural light, no flash, phone at eye level and further than arm's length if possible (arm's length widens the nose), same distance every week, neutral expression, post-shower
 - Session metadata: timestamp, auto-detected lighting warning (mean luminance delta vs. last session > threshold → warn)
 - Photos stored in Supabase Storage, private bucket, RLS-locked to owner
 

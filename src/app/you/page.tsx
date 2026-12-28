@@ -1,0 +1,197 @@
+import Link from "next/link";
+import { createClient } from "@/lib/supabase/server";
+import { loadHair, nameOf } from "@/lib/hair/load";
+import { dayIn } from "@/lib/day";
+import { loadGoal, upcoming } from "@/lib/goal-load";
+import {
+  PRODUCT_COLUMNS,
+  WITH_PRODUCT,
+  withStartDay,
+  type Product,
+  type RoutineStep,
+  type TypeOption,
+} from "@/lib/routine";
+import { userTimeZone } from "@/lib/time-zone";
+import Routine from "./Routine";
+import StackManager, { type ListedItem } from "./StackManager";
+import TabBar from "@/components/TabBar";
+import LoadError from "@/components/LoadError";
+
+export const dynamic = "force-dynamic";
+
+type Named = { display_name: string } | null;
+type LatestReading = {
+  skin: Named;
+  skin_type_id: string | null;
+  skin_is_sensitive: boolean;
+};
+
+const LOOK_CARDS = [
+  { href: "/you/beard", label: "Facial hair" },
+  { href: "/you/brows", label: "Brows and lashes" },
+  { href: "/you/glasses", label: "Glasses" },
+];
+
+export default async function YouPage() {
+  const supabase = await createClient();
+
+  const zone = await userTimeZone();
+  const today = dayIn(zone);
+
+  const [stack, hair, latest, steps, products, skinTypes, hairTypes, current] =
+    await Promise.all([
+    supabase
+      .from("stack_items")
+      .select(`*, ${WITH_PRODUCT}`)
+      .order("created_at", { ascending: false }),
+    loadHair(),
+    supabase
+      .from("readings")
+      .select(
+        "skin:reference_skin_types(display_name), " +
+          "skin_type_id, skin_is_sensitive",
+      )
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+    supabase.from("reference_routine_steps").select("*").order("step_order"),
+    supabase
+      .from("reference_products")
+      .select(PRODUCT_COLUMNS)
+      .not("area", "is", null)
+      .order("name"),
+    supabase.from("reference_skin_types").select("id, display_name").order("id"),
+    supabase.from("reference_hair_types").select("id, display_name").order("id"),
+    loadGoal(),
+  ]);
+
+  const routineError =
+    steps.error ??
+    products.error ??
+    skinTypes.error ??
+    hairTypes.error ??
+    current.error;
+  const event = upcoming(current.goal, today);
+  const items = withStartDay(
+    (stack.data ?? []) as unknown as Omit<ListedItem, "counted_from">[],
+    zone,
+  );
+  const active = items.filter((i) => !i.ended_at);
+  const kinds = (products.data ?? []) as Product[];
+  const reading = latest.data as LatestReading | null;
+  const aboutError = hair.error ?? latest.error;
+  const facts =
+    hair.hasReading || hair.profile
+      ? [
+          {
+            label: "Face shape",
+            value:
+              hair.faceShapeIds
+                .map((id) => nameOf(hair.faceShapes, id))
+                .join(", some ") || "Not sure",
+          },
+          {
+            label: "Hair type",
+            value: nameOf(hair.hairTypes, hair.hairTypeId) ?? "Not set",
+          },
+          { label: "Skin type", value: reading?.skin?.display_name ?? "Not set" },
+        ]
+      : [];
+
+  return (
+    <div className="app-shell">
+      <div className="container">
+        <h1>You</h1>
+        <LoadError error={stack.error ?? aboutError ?? routineError} />
+
+        {!aboutError && (
+          <>
+            <h2>About you</h2>
+            <div className="card">
+              {facts.length > 0 ? (
+                facts.map((f) => (
+                  <div key={f.label} className="list-item">
+                    <span className="muted">{f.label}</span>
+                    <span>{f.value}</span>
+                  </div>
+                ))
+              ) : (
+                <p className="muted" style={{ margin: 0 }}>
+                  Your face shape, hair type and skin type show up here once you
+                  save them after a <Link href="/capture">scan</Link>.
+                </p>
+              )}
+            </div>
+
+            <h2>Your look</h2>
+            <Link href="/you/hair" className="card link-row">
+              {hair.profile ? "Cuts for your hair" : "Find cuts for your hair"}
+              <span aria-hidden="true">›</span>
+            </Link>
+            {hair.profile && (
+              <Link href="/you/barber" className="card link-row">
+                Barber card
+                <span aria-hidden="true">›</span>
+              </Link>
+            )}
+            {LOOK_CARDS.map((c) => (
+              <Link key={c.href} href={c.href} className="card link-row">
+                {c.label}
+                <span aria-hidden="true">›</span>
+              </Link>
+            ))}
+          </>
+        )}
+
+        {/* Without the product list, every step would offer to add something
+            already in use, so a failed load hides this instead. */}
+        {!aboutError && !stack.error && !routineError && (
+          <>
+            <h2>Your routine</h2>
+            <p className="muted">
+              Change one thing at a time, so you can tell what worked.
+              Sunscreen is the exception: start it any time.
+            </p>
+            {(["skin", "hair"] as const).map((area) => (
+              <Routine
+                key={area}
+                area={area}
+                types={
+                  ((area === "skin" ? skinTypes : hairTypes).data ??
+                    []) as TypeOption[]
+                }
+                savedType={
+                  (area === "skin"
+                    ? reading?.skin_type_id
+                    : hair.hairTypeId) ?? null
+                }
+                isSensitive={reading?.skin_is_sensitive ?? false}
+                steps={(steps.data ?? []) as RoutineStep[]}
+                products={kinds}
+                active={active}
+                event={event}
+                today={today}
+              />
+            ))}
+          </>
+        )}
+
+        {!stack.error && (
+          <StackManager
+            active={active}
+            ended={items.filter((i) => i.ended_at)}
+            products={kinds}
+            event={event}
+            today={today}
+          />
+        )}
+
+        <Link href="/account" className="card link-row">
+          Account
+          <span aria-hidden="true">›</span>
+        </Link>
+      </div>
+      <TabBar />
+    </div>
+  );
+}

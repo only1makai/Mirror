@@ -1,132 +1,220 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import TabBar from "@/components/TabBar";
 import LoadError from "@/components/LoadError";
-import { signPhotos } from "@/lib/photos";
-import { type Photo, type Session } from "@/lib/types";
+import CheckIn from "./CheckIn";
+import GoalForm from "./goal/GoalForm";
+import { addDays, dayIn, daysBetween, formatDay } from "@/lib/day";
+import { hasDate, inText, planFor, timeLeft, titleOf, type Goal } from "@/lib/goal";
+import { loadGoal } from "@/lib/goal-load";
+import { userTimeZone } from "@/lib/time-zone";
+import { DAYS_BETWEEN_PHOTOS, lastFullSession } from "@/lib/photo-week";
+import { isDue } from "@/lib/hair/ask";
+import { isTrialDue } from "@/lib/look/ask";
+import { tipFor } from "@/lib/tips";
+import {
+  WITH_PRODUCT,
+  tooEarlyUntil,
+  withStartDay,
+  type RoutineItem,
+} from "@/lib/routine";
+import { type Log, type StackItem } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
-function daysAgo(iso: string): string {
-  const ms = Date.now() - new Date(iso).getTime();
-  const d = Math.floor(ms / 86_400_000);
-  if (d <= 0) return "today";
-  if (d === 1) return "yesterday";
-  return `${d} days ago`;
+function photosLine(days: number | null): string {
+  if (days === null) return "Take your first photos";
+  if (days >= DAYS_BETWEEN_PHOTOS) return "Time for this week’s photos";
+  if (days <= 0) return "Last photos: today";
+  return `Last photos: ${days === 1 ? "yesterday" : `${days} days ago`}`;
 }
 
-export default async function HomePage() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  const { data: sessions, error: sessionsError } = await supabase
-    .from("sessions")
-    .select("id, user_id, captured_at, lighting_score, notes, created_at")
-    .order("captured_at", { ascending: false })
-    .limit(3);
-
-  const list = (sessions ?? []) as Session[];
-  const latest = list[0];
-
-  let frontUrl: string | undefined;
-  if (latest) {
-    const { data: photos } = await supabase
-      .from("photos")
-      .select("angle, storage_path")
-      .eq("session_id", latest.id);
-    const signed = await signPhotos((photos ?? []) as Photo[]);
-    frontUrl = signed.front ?? signed.left ?? signed.right;
+// One line on where the plan is. The steps themselves are the check-in below.
+function GoalCard({ goal, today }: { goal: Goal; today: string }) {
+  let title = titleOf(goal);
+  let line = "Same daily steps, no countdown.";
+  if (hasDate(goal)) {
+    if (goal.target_on < today) {
+      title = `How was ${inText(goal)}?`;
+      line = "Look back at what you did, and pick what’s next.";
+    } else {
+      title = `${title} · ${timeLeft(goal.target_on, today).toLowerCase()}`;
+      line = `Now: ${planFor(goal.target_on, today)[0].title}`;
+    }
   }
+  return (
+    <Link href="/goal" className="card link-row">
+      <span>
+        <strong>{title}</strong>
+        <span className="muted tick-note">{line}</span>
+      </span>
+      <span aria-hidden="true">›</span>
+    </Link>
+  );
+}
 
-  const { count: sessionCount } = await supabase
-    .from("sessions")
-    .select("id", { count: "exact", head: true });
+async function TodayContent() {
+  const supabase = await createClient();
+  const zone = await userTimeZone();
+  const today = dayIn(zone);
 
-  const today = new Date().toISOString().slice(0, 10);
-  const { data: todayLog } = await supabase
-    .from("logs")
-    .select("id")
-    .eq("date", today)
-    .maybeSingle();
+  const [week, stack, lastSession, haircut, beard, current] = await Promise.all([
+    supabase
+      .from("logs")
+      .select("*")
+      .gte("date", addDays(today, -6))
+      .lte("date", today),
+    supabase
+      .from("stack_items")
+      .select(
+        `id, product_name, schedule, started_at, created_at, ${WITH_PRODUCT}`,
+      )
+      .is("ended_at", null)
+      .order("created_at", { ascending: true }),
+    lastFullSession(),
+    supabase
+      .from("haircuts")
+      .select("cut_on, verdict")
+      .order("cut_on", { ascending: false })
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+    supabase
+      .from("beard_trials")
+      .select("started_on, verdict")
+      .order("started_on", { ascending: false })
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+    loadGoal(),
+  ]);
 
+  const logs = (week.data ?? []) as Log[];
+  const todayLog = logs.find((l) => l.date === today);
+
+  const ticks = todayLog
+    ? await supabase
+        .from("log_adherence")
+        .select("stack_item_id, taken")
+        .eq("log_id", todayLog.id)
+    : { data: [], error: null };
+
+  // A check-in drawn from a failed load would look unticked, and the next tap
+  // would save it that way. Show the error on its own instead.
+  const checkInError = week.error ?? stack.error ?? ticks.error;
+  const tip = tipFor(today);
+  const captured = lastSession.session?.captured_at;
+
+  return (
+    <>
+      <div className="topbar">
+        <h1>Today</h1>
+        <span className="muted">{formatDay(today)}</span>
+      </div>
+
+      <LoadError
+        error={
+          checkInError ??
+          current.error ??
+          lastSession.error ??
+          haircut.error ??
+          beard.error
+        }
+      />
+
+      {current.goal && <GoalCard goal={current.goal} today={today} />}
+      {!current.error && !current.asked && (
+        <div className="card">
+          <GoalForm today={today} />
+        </div>
+      )}
+
+      {!checkInError && (
+        <CheckIn
+          key={today}
+          date={today}
+          initialSkin={todayLog?.skin_change ?? null}
+          initialTaken={Object.fromEntries(
+            (ticks.data ?? []).map((r) => [
+              r.stack_item_id as string,
+              r.taken as boolean,
+            ]),
+          )}
+          items={withStartDay(
+            (stack.data ?? []) as unknown as (Omit<
+              RoutineItem,
+              "counted_from"
+            > &
+              Pick<StackItem, "started_at" | "created_at">)[],
+            zone,
+          ).map((i) => ({
+            id: i.id,
+            product_name: i.product_name,
+            schedule: i.schedule,
+            tooEarlyUntil: tooEarlyUntil(i, today),
+          }))}
+          loggedToday={!!todayLog}
+          otherDays={logs.filter((l) => l.date !== today).length}
+        />
+      )}
+
+      <div className="card">
+        <h2 className="card-title">Today’s tip</h2>
+        <p style={{ margin: "0 0 8px", fontSize: 15, lineHeight: 1.5 }}>
+          {tip.text}
+        </p>
+        <a
+          className="muted"
+          href={tip.href}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          {tip.basis}
+        </a>
+      </div>
+
+      {/* Someone who dropped a goal isn't asked again at the top of the page. */}
+      {!current.error && current.asked && !current.goal && (
+        <Link href="/goal" className="card link-row">
+          Pick something to get ready for
+          <span aria-hidden="true">›</span>
+        </Link>
+      )}
+
+      {isDue(haircut.data, today) && (
+        <Link href="/you/hair" className="card link-row">
+          How did your haircut turn out?
+          <span aria-hidden="true">›</span>
+        </Link>
+      )}
+
+      {isTrialDue(beard.data, today) && (
+        <Link href="/you/beard" className="card link-row">
+          How is your facial hair working out?
+          <span aria-hidden="true">›</span>
+        </Link>
+      )}
+
+      {!lastSession.error && (
+        <Link href="/capture" className="card link-row">
+          {photosLine(
+            captured ? daysBetween(dayIn(zone, new Date(captured)), today) : null,
+          )}
+          <span aria-hidden="true">›</span>
+        </Link>
+      )}
+    </>
+  );
+}
+
+export default function TodayPage() {
   return (
     <div className="app-shell">
       <div className="container">
-        <div className="topbar">
-          <h1>Mirror</h1>
-          <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
-            <Link href="/account" className="linkbtn">
-              Account
-            </Link>
-            <form action="/auth/signout" method="post">
-              <button className="linkbtn" type="submit">
-                Sign out
-              </button>
-            </form>
-          </div>
-        </div>
-        <p className="muted">{user?.email}</p>
-
-        <LoadError error={sessionsError} />
-
-        <div className="card" style={{ marginTop: 16 }}>
-          <div style={{ display: "flex", gap: 14, alignItems: "center" }}>
-            <div
-              style={{
-                width: 64,
-                height: 84,
-                borderRadius: 10,
-                background: "#000",
-                overflow: "hidden",
-                flexShrink: 0,
-              }}
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              {frontUrl && (
-                <img
-                  src={frontUrl}
-                  alt="Latest capture"
-                  style={{ width: "100%", height: "100%", objectFit: "cover" }}
-                />
-              )}
-            </div>
-            <div>
-              <div style={{ fontSize: 15, fontWeight: 600 }}>
-                {sessionCount ?? 0} session{sessionCount === 1 ? "" : "s"}
-              </div>
-              <div className="muted">
-                {latest
-                  ? `Last capture ${daysAgo(latest.captured_at)}`
-                  : "No captures yet"}
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <Link href="/capture">
-          <button className="btn">
-            {latest ? "New capture session" : "Start your first capture"}
-          </button>
-        </Link>
-        <div className="row" style={{ marginTop: 10 }}>
-          <Link href="/compare">
-            <button className="btn secondary">Compare</button>
-          </Link>
-          <Link href="/log">
-            <button className="btn secondary">
-              {todayLog ? "Edit today's log" : "Log today"}
-            </button>
-          </Link>
-        </div>
-
-        <h2>How Mirror works</h2>
-        <p className="muted">
-          Capture the same three angles on a weekly cadence — the ghost outline
-          of your last session keeps them aligned. Compare any two over time.
-          Log skin and sleep daily in 15 seconds. No score, ever.
-        </p>
+        <Suspense fallback={<h1>Today</h1>}>
+          <TodayContent />
+        </Suspense>
       </div>
       <TabBar />
     </div>

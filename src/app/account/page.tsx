@@ -15,12 +15,18 @@ export default async function AccountPage() {
       <div className="container">
         <h1>Account</h1>
         <p className="muted">{user?.email}</p>
+        <form action="/auth/signout" method="post">
+          <button className="btn secondary" type="submit">
+            Sign out
+          </button>
+        </form>
 
         <h2>Danger zone</h2>
         <div className="card">
           <p className="muted" style={{ marginBottom: 14 }}>
             Permanently delete every capture session and photo on this
-            account. This does not affect your skin log or product stack.
+            account. This does not affect your skin log, product stack,
+            haircuts, goal or your answers on the look cards.
           </p>
           <ResetFaceHistoryButton />
         </div>

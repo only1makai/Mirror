@@ -12,6 +12,9 @@ import {
 
 export type ReadingInput = {
   sessionId: string;
+  // Said out loud rather than implied by a null shape, so a form sent without
+  // an answer is still refused.
+  face_shape_not_sure: boolean;
   face_shape_primary_id: string | null;
   face_shape_secondary_id: string | null;
   // 'model' only when the user submitted the suggested shape untouched.
@@ -75,22 +78,26 @@ export async function saveReading(
   const traitIds = new Set(vocab.dimorphismTraits.map((o) => o.id));
   const conditionIds = new Set(vocab.conditions.map((o) => o.id));
 
+  const notSure = input.face_shape_not_sure === true;
   const primary =
+    !notSure &&
     input.face_shape_primary_id && shapeIds.has(input.face_shape_primary_id)
       ? input.face_shape_primary_id
       : null;
 
-  // readings.face_shape_primary_id is NOT NULL, so this is the one field the
-  // form genuinely cannot submit without.
-  if (!primary) {
-    return { ok: false, message: "Choose a primary face shape before saving." };
+  // The one question that needs an answer. "Not sure" is one.
+  if (!primary && !notSure) {
+    return {
+      ok: false,
+      message: "Choose a face shape, or “Not sure”, before saving.",
+    };
   }
 
   let secondary =
     input.face_shape_secondary_id && shapeIds.has(input.face_shape_secondary_id)
       ? input.face_shape_secondary_id
       : null;
-  if (secondary === primary) secondary = null;
+  if (!primary || secondary === primary) secondary = null;
 
   const m = input.face_shape_measurements ?? ({} as FaceShapeMeasurements);
   const measurements: FaceShapeMeasurements = {
@@ -113,7 +120,12 @@ export async function saveReading(
       session_id: input.sessionId,
       face_shape_primary_id: primary,
       face_shape_secondary_id: secondary,
-      face_shape_source: input.face_shape_source === "model" ? "model" : "manual",
+      // Who named the shape. With "not sure", nobody did.
+      face_shape_source: !primary
+        ? null
+        : input.face_shape_source === "model"
+          ? "model"
+          : "manual",
       face_shape_measurements: hasMeasurements ? measurements : null,
       face_shape_quality_flag: clean(input.face_shape_quality_flag, 300),
       skin_type_id:

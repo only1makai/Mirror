@@ -57,7 +57,7 @@ export default function CompareView({ sessions }: { sessions: SessionView[] }) {
   if (sessions.length === 0) {
     return (
       <div className="container">
-        <h1>Compare</h1>
+        <h1>Progress</h1>
         <div className="card">
           <p className="muted">
             No sessions yet. Capture at least two to see change over time.
@@ -146,8 +146,10 @@ export default function CompareView({ sessions }: { sessions: SessionView[] }) {
   return (
     <div className="container">
       <div className="topbar">
-        <h1>Compare</h1>
-        <span className="pill">{sessions.length} sessions</span>
+        <h1>Progress</h1>
+        <span className="pill">
+          {sessions.length} {sessions.length === 1 ? "session" : "sessions"}
+        </span>
       </div>
 
       {sessions.length === 1 && (

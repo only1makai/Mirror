@@ -1,6 +1,10 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
+import { formatDay } from "@/lib/day";
+import { lastFullSession, photosReopenOn } from "@/lib/photo-week";
+import { isTester } from "@/lib/tester";
+import { userTimeZone } from "@/lib/time-zone";
 import { type Angle } from "@/lib/types";
 import { ANGLES, PHOTO_BUCKET } from "@/lib/types";
 
@@ -14,6 +18,21 @@ export async function createSession(): Promise<CreateSessionResult> {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: "Not authenticated" };
+
+  // The page already hides the camera during the week. This catches a camera
+  // left open from before, such as in a second tab.
+  const last = await lastFullSession();
+  if (last.error) return { ok: false, error: last.error.message };
+  const reopens = photosReopenOn(
+    last.session?.captured_at,
+    await userTimeZone(),
+  );
+  if (reopens && !(await isTester())) {
+    return {
+      ok: false,
+      error: `This week’s photos are already saved. Your next photos open on ${formatDay(reopens)}.`,
+    };
+  }
 
   const { data, error } = await supabase
     .from("sessions")
