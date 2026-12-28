@@ -162,6 +162,7 @@ export type SuggestStage =
   | "session"
   | "images"
   | "setup"
+  | "limit"
   | "model"
   | "server";
 

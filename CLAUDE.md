@@ -83,7 +83,7 @@ src/app/
   you/beard/, brows/, glasses/  The other Your look cards. Their saves are in you/look-actions.ts
   log/, stack/                Redirects to / and /you
   reading/[sessionId]/        Reading review form + submit action (the only writer of readings)
-  api/readings/suggest/       Vision route: returns a draft, writes nothing
+  api/readings/suggest/       Vision route: returns a draft, only counts the attempt
   account/                    Reset face history (two-stage confirm)
 src/components/               Modal, LoadError, TabBar (bottom bar on phones, side menu from 1024px), PageLoading
 src/lib/
@@ -116,7 +116,7 @@ src/lib/
 - Supabase reports failures in the `error` field and doesn't throw. Always check `error`. Render `LoadError` on failure; never let a failed query render as an empty state like "No captures yet."
 
 **Readings / vision**
-- The route returns a draft and writes nothing. The only writer is the reading form's submit action, after the user reviews.
+- The route returns a draft. Its only write is counting the attempt, through `claim_reading_attempt()` (`0009`), right before the Claude call; if the count can't be checked, Claude isn't called. The only writer of readings is the form's submit action, after the user reviews. An unsaved draft stays in the browser (`src/lib/reading-draft.ts`).
 - Nullable fields use `anyOf: [{type:"string", enum:[...]}, {type:"null"}]`, built through the shared helpers in `schema.ts`. Never `type: ["string","null"]` with an `enum`: structured outputs rejects it (this caused a live 400).
 - Enums are generated at request time from live reference rows. `validate.ts` re-checks every id and nulls anything that doesn't match. Never hardcode vocabulary values.
 - Millimetre measurement fields are absent from the model schema. A photo has no scale reference. Keep them out.
@@ -144,6 +144,7 @@ src/lib/
 |---|---|
 | No scoring, anywhere, enforced in schema | The product thesis. Scoring norms don't generalize; adding a number rebuilds the thing Mirror replaces. |
 | Vision output is a suggestion, never an authoritative write | Photo-based face-shape classification tested unreliable on this project (see `0003_readings.sql`). The manual path is the trusted one. |
+| Automatic readings are capped: 2 per set of photos, 4 per person in 7 days, 100 for everyone in 30 days | Each one is a paid call on the owner's account and anyone can sign up. The limits live in Postgres, where a user's own key can't change them (`0009_reading_attempts`, applied by the owner before the cap is merged). |
 | `face_shape_source` records model vs. manual | Keeps the suggestion/override split in the data, not just the UI. |
 | Face shape needs an answer, and "Not sure" is one | Stored as a null `face_shape_primary_id` with a null source (`0005`). A forced guess would be treated as fact by everything built on it. The form still blocks an unanswered question. |
 | Haircut picks are fixed rules over `reference_haircuts` and `reference_haircut_advice` | The owner edits the rows; no model is involved, so the same answers give the same picks. Hair rules cuts out, a cut the user kept goes first, face shape only reorders. Never rank, tier or score a cut. |
@@ -167,7 +168,7 @@ src/lib/
 - **Never add a score.** No rating, percentile, index, ratio, confidence number or ranking of faces, traits, skin or hair types, in the schema, UI, prompt or model output.
 - **Never commit real face photos**, real readings, or the owner's personal data (email, sessions) to the repo, tests or screenshots. Use synthetic or placeholder images.
 - Never add third-party analytics, trackers or external scripts.
-- Never make the vision route write to the database.
+- Never make the vision route write photos, drafts or readings to the database. It may only count the attempt.
 - Never weaken RLS or make the `photos` bucket public.
 - Never claim a check passed that you didn't run. "Not run, because X" is an acceptable PR line; an invented pass is not.
 

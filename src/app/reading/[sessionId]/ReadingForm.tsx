@@ -12,6 +12,8 @@ import {
   type SuggestResponse,
   type Vocabularies,
 } from "@/lib/types";
+import { useRef } from "react";
+import { clearDraft, keepDraft, loadDraft } from "@/lib/reading-draft";
 import { saveReading } from "./actions";
 
 // Lives only in this form. It is an answer, not a shape, so it never joins the
@@ -66,10 +68,12 @@ export default function ReadingForm({
   sessionId,
   vocab,
   alreadyRead,
+  currentModelVersion,
 }: {
   sessionId: string;
   vocab: Vocabularies;
   alreadyRead: boolean;
+  currentModelVersion: string;
 }) {
   const router = useRouter();
 
@@ -77,6 +81,7 @@ export default function ReadingForm({
     "loading",
   );
   const [suggestError, setSuggestError] = useState<string | null>(null);
+  const [canRetry, setCanRetry] = useState(true);
   const [modelVersion, setModelVersion] = useState<string | null>(null);
   const [suggestedShape, setSuggestedShape] = useState<ShapeChoice | null>(null);
 
@@ -191,18 +196,38 @@ export default function ReadingForm({
       return;
     }
     if (!body.ok) {
+      setCanRetry(body.stage !== "limit");
       failWith(body.message);
       return;
     }
+    keepDraft({
+      sessionId,
+      suggestion: body.suggestion,
+      modelVersion: body.modelVersion,
+    });
     applySuggestion(body.suggestion);
     setModelVersion(body.modelVersion);
     setStatus("ready");
   }, [sessionId]);
 
+  // React runs effects twice in development, which would pay for two readings.
+  const started = useRef(false);
   useEffect(() => {
-    if (alreadyRead) setStatus("ready");
-    else runSuggestion();
-  }, [alreadyRead, runSuggestion]);
+    if (started.current) return;
+    started.current = true;
+    if (alreadyRead) {
+      setStatus("ready");
+      return;
+    }
+    const draft = loadDraft(sessionId, currentModelVersion);
+    if (!draft) {
+      runSuggestion();
+      return;
+    }
+    applySuggestion(draft.suggestion);
+    setModelVersion(draft.modelVersion);
+    setStatus("ready");
+  }, [alreadyRead, currentModelVersion, runSuggestion, sessionId]);
 
   // 'model' only survives an untouched face shape. Any edit and this is the
   // user's classification, which is exactly what face_shape_source records.
@@ -260,6 +285,7 @@ export default function ReadingForm({
       message:
         "No connection, so this wasn’t saved. Your answers are still here. Try again.",
     }));
+    if (res.ok) clearDraft();
     // Still busy on success: a second tap while the next page loads would save
     // the reading twice.
     if (res.ok) {
@@ -343,9 +369,11 @@ export default function ReadingForm({
         <div className="banner danger">
           {suggestError}
           <div className="row" style={{ marginTop: 12 }}>
-            <button className="btn secondary" onClick={runSuggestion}>
-              Try again
-            </button>
+            {canRetry && (
+              <button className="btn secondary" onClick={runSuggestion}>
+                Try again
+              </button>
+            )}
             <button className="btn ghost" onClick={() => setStatus("ready")}>
               Fill in manually
             </button>
