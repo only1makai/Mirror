@@ -96,8 +96,8 @@ values
   'Mirror’s rule of thumb', false, false, true, false, true, false
 ),
 (
-  'exfoliating_acid', 'Exfoliating acid you leave on',
-  'glycolic, lactic or salicylic acid in a toner, serum or pads',
+  'exfoliating_acid', 'Exfoliating acid (toner, serum or pads)',
+  'any leave-on product that lists glycolic, lactic or salicylic acid',
   'skin', 'established',
   'Acids like glycolic and lactic make skin burn more easily, for up to a week after you stop. Wear sunscreen. If your skin is darker, avoid strong ones, because they can leave marks.',
   'Leave-on only. A wash with salicylic acid is its own kind.',
@@ -116,7 +116,7 @@ values
   'dermatologist advice (AAD)', false, false, true, false, false, false
 ),
 (
-  'benzoyl_peroxide', 'Benzoyl peroxide you leave on',
+  'benzoyl_peroxide', 'Benzoyl peroxide gel or cream',
   'any 2.5% benzoyl peroxide gel or cream',
   'skin', 'established',
   'It bleaches towels, pillowcases and hair. Don’t use it on cut or sunburned skin.',
