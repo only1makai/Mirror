@@ -18,6 +18,8 @@ export const runtime = "nodejs";
 // as a crash.
 export const maxDuration = 120;
 
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
 function fail(stage: SuggestStage, message: string, status: number) {
   return NextResponse.json<SuggestResponse>(
     { ok: false, stage, message },
@@ -33,7 +35,7 @@ export async function POST(request: Request) {
   let sessionId: string;
   try {
     const body = (await request.json()) as { sessionId?: unknown };
-    if (typeof body.sessionId !== "string" || body.sessionId === "") {
+    if (typeof body.sessionId !== "string" || !UUID.test(body.sessionId)) {
       return fail("session", "No capture session was specified.", 400);
     }
     sessionId = body.sessionId;
@@ -86,10 +88,9 @@ export async function POST(request: Request) {
         : fail("server", e.message, 503);
     }
     if (e instanceof ModelError) return fail("model", e.message, 502);
-    return fail(
-      "server",
-      e instanceof Error ? e.message : "Something went wrong preparing your reading.",
-      500,
-    );
+    // Anything else is unplanned, so its message is for the log. It could name
+    // parts of the server or the database.
+    console.error("reading suggestion failed", e instanceof Error ? e.message : e);
+    return fail("server", "Something went wrong preparing your reading.", 500);
   }
 }

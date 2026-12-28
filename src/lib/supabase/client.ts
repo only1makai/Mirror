@@ -1,6 +1,7 @@
 "use client";
 
 import { createBrowserClient } from "@supabase/ssr";
+import { cookieOptions } from "./cookie-options";
 import { timeoutFetch, UPLOAD_TIMEOUT_MS } from "./timeout-fetch";
 
 // Browser client — reads the auth session from cookies written by the server.
@@ -16,6 +17,7 @@ export function createClient() {
     // Bounds the capture uploads too — a stalled upload otherwise leaves the
     // capture screen on "Uploading…" with no way out but a reload.
     {
+      cookieOptions,
       global: {
         fetch: (input: RequestInfo | URL, init?: RequestInit) =>
           timeoutFetch(input, init, UPLOAD_TIMEOUT_MS),
