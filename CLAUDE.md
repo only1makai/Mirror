@@ -72,6 +72,7 @@ supabase/migrations/          0001_init (core tables, RLS, bucket), 0002_referen
                               0009_reading_attempts (cap on paid readings). Applied to production.
                               0010_testers (people the owner lets past the weekly limits). Run again if 0009 is ever re-run.
                               0011_goals (goals, and which products are fine to start close to an event). Owner applies it, after 0007, before that PR is merged.
+                              0012_routine_effort (the Simple, Standard or Extra setting and its steps). Owner applies it, after 0007 and 0011, before that PR is merged.
 scripts/                      Node scripts: run-migration, verify-*, seed-compare, inventory-0b, wipe-0b,
                               otp-diagnose, gen-icons. Several touch production. See "Never".
 src/middleware.ts             Session refresh. Uses a RELATIVE import on purpose (see Conventions).
@@ -101,7 +102,7 @@ src/lib/
   look/                       beard (the rules, type imports only), load (tips + answers), ask (the two-week question)
   goal.ts, goal-load.ts       Goals: the plan that works back from a date (the rules, type imports only besides day.ts), and the current goal
   tips.ts                     The fixed, sourced tip list for Today
-  routine.ts                  Care routines and "too early to tell" dates
+  routine.ts                  Care routines, which steps each setting shows, and "too early to tell" dates
   photos.ts, types.ts, otp.ts
 ```
 
@@ -154,6 +155,7 @@ src/lib/
 | `face_shape_source` records model vs. manual | Keeps the suggestion/override split in the data, not just the UI. |
 | Face shape needs an answer, and "Not sure" is one | Stored as a null `face_shape_primary_id` with a null source (`0005`). A forced guess would be treated as fact by everything built on it. The form still blocks an unanswered question. |
 | A goal names an event, never something to fix, and its plan comes from the date only | Dates can feed worry about looks. So there is no "percent ready", no body or weight goal, no extra photos near the day, and the look back counts days and steps, not looks (`0011_goals`). |
+| Everyone starts on the Simple routine, and only the user changes it | The setting adds steps, never stronger products, and shows one treatment for the thing the user picked, never something read from a photo. Going down never removes what's in use (`0012_routine_effort`). |
 | Haircut picks are fixed rules over `reference_haircuts` and `reference_haircut_advice` | The owner edits the rows; no model is involved, so the same answers give the same picks. Hair rules cuts out, a cut the user kept goes first, face shape only reorders. Never rank, tier or score a cut. |
 | A face shape corrected on the hair card beats a later suggested one | Stored on `hair_profiles`. Only a shape the user picks by hand on a later scan replaces it. |
 | Photos open once every 7 calendar days | Weekly change is the signal; more checking adds none. `DAYS_BETWEEN_PHOTOS` in `src/lib/photo-week.ts`, checked by the page and again on save. |
