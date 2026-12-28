@@ -119,6 +119,7 @@ src/lib/
 - Migrations are re-runnable: `if not exists`, `drop policy if exists`.
 - RLS is default-deny and owner-only on every user table. One `for all` policy per table, matching `0001_init.sql`.
 - Child tables carry no `user_id`. Ownership is derived with `EXISTS` back to `sessions.user_id`, so there is one copy of "who owns this."
+- A new user table also needs its `_code_only` restrictive policy and, if one account can add many rows, a `limit_rows` trigger. Copy both from `0013_limits.sql`. Free text needs a length check.
 - `reference_*` tables are world-readable (`for select using (true)`) and are the controlled vocabularies. Classification columns are real foreign keys into them.
 - Care advice lives in `reference_routine_steps` and `reference_products`, never in components. Every row needs a `basis` (whose advice it is) and a source link that says the same thing. Leave out anything a doctor should decide.
 - Header comment on every migration explaining what and why.
