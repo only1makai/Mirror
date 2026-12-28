@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
+import { cookieOptions } from "./cookie-options";
 import { timeoutFetch } from "./timeout-fetch";
 
 // Server client — bound to the request's cookies. Used in Server Components,
@@ -16,6 +17,7 @@ export async function createClient() {
       // Bounded requests — see timeout-fetch.ts. Without this a slow or
       // unresponsive Supabase stalls the server render indefinitely.
       global: { fetch: timeoutFetch },
+      cookieOptions,
 
       // NOTE: you cannot make this client implicit. createServerClient sets
       // flowType: "pkce" *after* spreading options.auth, so any flowType passed

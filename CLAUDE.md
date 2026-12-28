@@ -132,6 +132,10 @@ src/lib/
 - Anthropic client: 100s timeout, `maxRetries: 0`, under the route's 120s `maxDuration`. Retry is the user's choice via the "Try again" button.
 - Partial failures name what failed (image vs. model, and which angle) and offer retry or a blank form.
 
+**Security headers**
+- `src/lib/csp.ts` lists everything a page may load or contact: Mirror itself and its Supabase project. A new image host, font or API called from the browser is blocked until it is added there. Add the narrowest entry that works, never `*` or `'unsafe-inline'` for scripts.
+- An inline `<script>` needs the nonce from the `x-nonce` request header, as in `layout.tsx`. That is also why every page renders per request.
+
 **Code**
 - `@/` path alias everywhere except `src/middleware.ts`, which must use relative imports (the Vercel Edge bundle doesn't resolve tsconfig paths).
 - Server-only modules start with `import "server-only"`.
