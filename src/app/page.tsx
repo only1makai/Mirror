@@ -19,6 +19,7 @@ import {
   withStartDay,
   type RoutineItem,
 } from "@/lib/routine";
+import { inOrder } from "@/lib/owned";
 import { type Log, type StackItem } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -71,6 +72,7 @@ async function TodayContent() {
         `id, product_name, schedule, started_at, created_at, ${WITH_PRODUCT}`,
       )
       .is("ended_at", null)
+      .eq("on_shelf", false)
       .order("created_at", { ascending: true }),
     lastFullSession(),
     supabase
@@ -141,14 +143,14 @@ async function TodayContent() {
               r.taken as boolean,
             ]),
           )}
-          items={withStartDay(
+          items={inOrder(withStartDay(
             (stack.data ?? []) as unknown as (Omit<
               RoutineItem,
               "counted_from"
             > &
               Pick<StackItem, "started_at" | "created_at">)[],
             zone,
-          ).map((i) => ({
+          )).map((i) => ({
             id: i.id,
             product_name: i.product_name,
             schedule: i.schedule,

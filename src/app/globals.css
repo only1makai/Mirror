@@ -355,6 +355,15 @@ label {
   cursor: pointer;
 }
 
+/* You: what you own */
+.in-order {
+  padding-left: 40px;
+}
+.in-order li {
+  padding: 8px 0;
+  font-size: 15px;
+}
+
 /* Capture */
 .camera-stage {
   position: relative;

@@ -113,6 +113,8 @@ const product = (category, more) => ({
   never_wait: false,
   ok_before_event: false,
   is_habit: false,
+  is_strong: false,
+  fills: [],
   ...more,
 });
 const cloth = product("cold_cloth", {
@@ -124,12 +126,15 @@ const cloth = product("cold_cloth", {
 const using = (p) => ({ product: p, product_name: p.category, counted_from: TODAY });
 
 test("a second treatment is noticed, a basic is not", () => {
-  const adding = STEPS.find((s) => s.id === "adapalene");
+  const adding = product("adapalene");
   const niacinamide = using(product("niacinamide"));
   assert.equal(treatmentInUse(STEPS, adding, [niacinamide]), niacinamide);
   assert.equal(treatmentInUse(STEPS, adding, [using(product("cleanser"))]), null);
   assert.equal(treatmentInUse(STEPS, adding, [using(product("adapalene"))]), null);
-  assert.equal(treatmentInUse(STEPS, STEPS[0], [niacinamide]), null);
+  assert.equal(treatmentInUse(STEPS, product("cleanser"), [niacinamide]), null);
+  // One people own already, with no step of its own.
+  const retinol = using(product("retinol", { is_strong: true }));
+  assert.equal(treatmentInUse(STEPS, adding, [retinol]), retinol);
 });
 
 test("a habit has no judging date and never blurs a product", () => {
