@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "node --import ./scripts/test-alias.mjs --test \"scripts/**/*.test.mjs\""
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.125.0",
