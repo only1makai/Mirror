@@ -75,7 +75,7 @@ supabase/migrations/          0001_init (core tables, RLS, bucket), 0002_referen
                               0010_testers (people the owner lets past the weekly limits). Run again if 0009 is ever re-run.
                               0011_goals (goals, and which products are fine to start close to an event). Owner applies it, after 0007, before that PR is merged.
                               0012_routine_effort (the Simple, Standard or Extra setting and its steps). Owner applies it, after 0007 and 0011, before that PR is merged.
-                              0014_face_shape_scans (the shape a user saved after a scan). Owner applies it before that PR is merged.
+                              0014_face_shape_scans (the shape a user saved after a scan). Owner applies it, after 0013, before that PR is merged.
 scripts/                      Node scripts: run-migration, verify-*, seed-compare, inventory-0b, wipe-0b,
                               otp-diagnose, gen-icons. Several touch production. See "Never".
                               copy-face-engine runs before dev and build, and only copies files into public/face/.

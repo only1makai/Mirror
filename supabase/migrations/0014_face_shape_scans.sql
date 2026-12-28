@@ -9,7 +9,8 @@
 -- One row per person per day: scanning again the same day replaces the first
 -- answer. The point of a second scan is to see whether another day agrees.
 --
--- Needs only 0002. No rows are changed or deleted. Code from before this
+-- Run after 0013, whose two functions it uses for the same limits every other
+-- user table has. No rows are changed or deleted. Code from before this
 -- migration keeps working. Safe to re-run.
 
 create table if not exists public.face_shape_scans (
@@ -31,3 +32,24 @@ alter table public.face_shape_scans enable row level security;
 drop policy if exists face_shape_scans_owner_all on public.face_shape_scans;
 create policy face_shape_scans_owner_all on public.face_shape_scans
   for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+-- Emailed codes only, as in 0013. `restrictive` means this must pass as well as
+-- the owner rule.
+drop policy if exists face_shape_scans_code_only on public.face_shape_scans;
+create policy face_shape_scans_code_only on public.face_shape_scans
+  as restrictive for all
+  using ((select public.signed_in_by_code()))
+  with check ((select public.signed_in_by_code()));
+
+-- One a day for ten years. The day comes from the browser, so one row per day
+-- doesn't limit the number of rows by itself.
+drop trigger if exists limit_rows on public.face_shape_scans;
+create trigger limit_rows before insert on public.face_shape_scans
+  for each row execute function public.limit_rows('4000');
+
+-- Rights the app never uses, taken away as 0013 did for the tables before it.
+revoke truncate, references, trigger on public.face_shape_scans
+  from anon, authenticated;
+revoke insert, update, delete on public.face_shape_scans from anon;
+
+notify pgrst, 'reload schema';
