@@ -32,6 +32,7 @@ npm install
 npm run dev          # http://localhost:3000
 npm run typecheck    # tsc --noEmit
 npm run build        # production build
+npm test             # unit tests, no network or keys
 ```
 
 `.env.local` (gitignored, never committed):
@@ -44,11 +45,12 @@ npm run build        # production build
 | `SUPABASE_SERVICE_ROLE_KEY` | `scripts/seed-compare.mjs`, `scripts/verify.mjs` only | Never import into `src/`. |
 | `DB_URL` | migration and verify scripts | Postgres connection string. |
 
-**Testing, honestly:** there is no automated test suite yet (roadmap Phase 1 adds one). The current gates for any PR are:
+**Testing, honestly:** the tests cover the reading schema and validator, not the pages or the database. GitHub runs gates 1 to 3 on every PR. The gates for any PR are:
 
 1. `npm run typecheck` passes
 2. `npm run build` passes
-3. If you touched `src/lib/vision/` or `0002_reference.sql`: `node scripts/verify-vocab.mjs` passes. It needs network access to the Supabase project; if you can't reach it, say so in the PR instead of claiming it passed.
+3. `npm test` passes (Node 22.18 or later)
+4. If you touched `src/lib/vision/` or `0002_reference.sql`: `node scripts/verify-vocab.mjs` passes. It needs network access to the Supabase project; if you can't reach it, say so in the PR instead of claiming it passed.
 
 4. If you touched `src/lib/hair/pick.ts`: `node --test scripts/hair-picks.test.mjs` passes. If you changed haircut rows: `node scripts/verify-haircuts.mjs` passes (needs the database, like 3).
 

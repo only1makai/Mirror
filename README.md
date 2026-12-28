@@ -58,4 +58,4 @@ Migrations live in `supabase/migrations/` and can be applied with `scripts/run-m
 
 ## Privacy
 
-Face photos are sensitive. Storage is a private, RLS-locked bucket scoped to the owning user, with no third-party analytics on any route that renders a photo.
+Face photos are sensitive. Storage is a private, RLS-locked bucket scoped to the owning user, with no third-party analytics on any route that renders a photo. Photos leave it in one case: preparing a reading sends that session's three photos to Anthropic's Claude API.
