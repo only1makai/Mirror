@@ -130,7 +130,7 @@ These protect what's shipped before anything new gets built on top.
   - Adding a product warns when it's too close to the event to try something new, and says when its judging date falls after the event. It never blocks an add.
   - After the day, Mirror looks back at days checked in, steps ticked and what you kept, then offers Stay Ready. It never says how you looked.
   - Needs migration `0011`, after `0007`.
-  - Not built: the Simple, Standard or Extra setting, which waits on the owner (Q15). Everyone gets the same routine until then. The before and after photo on the look back belongs to the plan's step 6; until then it links to Progress.
+  - Not built: the Simple, Standard or Extra setting, which is its own item (Q15). Everyone gets the same routine until then. The before and after photo on the look back belongs to the plan's step 6; until then it links to Progress.
 
 ---
 
@@ -191,4 +191,4 @@ Do not start these. They need a decision recorded here first (see Q7, Q8).
 - **Q12. Vision model.** `VISION_MODEL` is pinned and the call uses a beta header (`server-side-fallback-2026-07-01`). Keep as is, or move to a cheaper model / drop the beta?
 - **Q13. What Correlate compares.** 4.1 was written around breakout counts and sleep, which the check-in no longer collects. Use skin taps and routine ticks instead, or bring one of those questions back?
 - **Q14. Measuring faces.** May the face shape scan and side-profile advice measure proportions, as a narrow exception to the no-ratios rule? Until answered, both stay out.
-- **Q15. Routine effort.** Should the user choose how many routine steps they get (Simple, Standard or Extra), or is it the same for everyone? Until answered, it is the same for everyone.
+- **Q15. Routine effort.** Should the user choose how many routine steps they get, or is it the same for everyone? Answered by the owner, 2026-12-28: everyone starts gentle, with a setting that adds steps. Not built yet.
