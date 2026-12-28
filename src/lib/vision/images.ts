@@ -9,6 +9,9 @@ import { ANGLES, ANGLE_LABEL, PHOTO_BUCKET, type Angle } from "@/lib/types";
 // larger, not something the current phone path normally hits.
 const MAX_EDGE = 1568;
 const JPEG_QUALITY = 82;
+// A small file can unpack into a picture big enough to run the server out of
+// memory. Twice a 12-megapixel phone photo is far more than capture produces.
+const MAX_PIXELS = 24_000_000;
 
 export type PreparedImage = {
   angle: Angle;
@@ -98,7 +101,7 @@ export async function prepareSessionImages(
 
       try {
         const input = Buffer.from(await blob.arrayBuffer());
-        const output = await sharp(input)
+        const output = await sharp(input, { limitInputPixels: MAX_PIXELS })
           .rotate() // honour EXIF orientation before measuring edges
           .resize({
             width: MAX_EDGE,

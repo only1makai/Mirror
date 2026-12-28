@@ -116,6 +116,7 @@ src/lib/
 - Migrations are re-runnable: `if not exists`, `drop policy if exists`.
 - RLS is default-deny and owner-only on every user table. One `for all` policy per table, matching `0001_init.sql`.
 - Child tables carry no `user_id`. Ownership is derived with `EXISTS` back to `sessions.user_id`, so there is one copy of "who owns this."
+- A new user table also needs its `_code_only` restrictive policy and, if one account can add many rows, a `limit_rows` trigger. Copy both from `0013_limits.sql`. Free text needs a length check.
 - `reference_*` tables are world-readable (`for select using (true)`) and are the controlled vocabularies. Classification columns are real foreign keys into them.
 - Care advice lives in `reference_routine_steps` and `reference_products`, never in components. Every row needs a `basis` (whose advice it is) and a source link that says the same thing. Leave out anything a doctor should decide.
 - Tips on Today and on All tips are rows in `reference_tip_cards`, and the database refuses one without evidence, a risk line, a source and the day it was checked. Change `checked_on` only after reading the page again, twice a year.
@@ -135,6 +136,10 @@ src/lib/
 - Bump the `READING_MODEL_VERSION` suffix whenever the prompt or schema changes shape.
 - Anthropic client: 100s timeout, `maxRetries: 0`, under the route's 120s `maxDuration`. Retry is the user's choice via the "Try again" button.
 - Partial failures name what failed (image vs. model, and which angle) and offer retry or a blank form.
+
+**Security headers**
+- `src/lib/csp.ts` lists everything a page may load or contact: Mirror itself and its Supabase project. A new image host, font or API called from the browser is blocked until it is added there. Add the narrowest entry that works, never `*` or `'unsafe-inline'` for scripts.
+- An inline `<script>` needs the nonce from the `x-nonce` request header, as in `layout.tsx`. That is also why every page renders per request.
 
 **Code**
 - `@/` path alias everywhere except `src/middleware.ts`, which must use relative imports (the Vercel Edge bundle doesn't resolve tsconfig paths).
