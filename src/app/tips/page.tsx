@@ -49,7 +49,7 @@ async function Tips() {
         );
       })}
       <p className="muted">
-        Tips for brows and lashes, facial hair and glasses are on{" "}
+        Tips for brows and lashes, facial hair, glasses and teeth are on{" "}
         <Link href="/you">You</Link>.
       </p>
     </>

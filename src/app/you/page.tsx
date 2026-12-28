@@ -34,6 +34,7 @@ const LOOK_CARDS = [
   { href: "/you/beard", label: "Facial hair" },
   { href: "/you/brows", label: "Brows and lashes" },
   { href: "/you/glasses", label: "Glasses" },
+  { href: "/you/teeth", label: "Teeth (optional)" },
 ];
 
 export default async function YouPage() {

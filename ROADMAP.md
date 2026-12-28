@@ -156,6 +156,12 @@ These protect what's shipped before anything new gets built on top.
   - Needs migration `0016`, after `0013`.
   - Still open: the older tips on Your look and in the routines have a source and a basis, but no risk line, verdict or checked date yet.
 
+- [x] **3.14 Teeth tips** (last step of the owner's revised plan, 2026-12-28)
+  - Eight whitening cards under Your look, off until the user turns them on. They never show on Today or All tips, and the database refuses one that tries.
+  - Same cards as 3.13: a verdict, the evidence, what to watch for, a source and a checked date. A dentist comes first.
+  - No photo is read and no shade is picked or stored. The fourth "smile" photo is still the owner's call (Q7).
+  - Needs migration `0019`, after `0016`.
+
 ---
 
 ## Phase 4 — Correlate (PRD §5)

@@ -10,7 +10,8 @@ export const VERDICTS = [
   {
     value: "works",
     label: "Works",
-    means: "Good studies in people, or clear advice from dermatologists.",
+    means:
+      "Good studies in people, or clear advice from dermatologists or dentists.",
   },
   {
     value: "small",
@@ -35,9 +36,13 @@ export const VERDICTS = [
 ] as const;
 export type Verdict = (typeof VERDICTS)[number]["value"];
 
-export const verdictLabel = (v: Verdict) =>
-  VERDICTS.find((x) => x.value === v)!.label;
+export const verdictLabel = (card: Pick<TipCard, "topic" | "verdict">) =>
+  card.topic === "teeth" && card.verdict === "doctor"
+    ? "Dentist first"
+    : VERDICTS.find((x) => x.value === card.verdict)!.label;
 
+// Teeth has its own page and isn't here: those cards show only to someone who
+// turned them on.
 export const TOPICS = [
   { value: "skin", label: "Skin" },
   { value: "hair", label: "Hair" },
@@ -48,7 +53,7 @@ export const TOPICS = [
 
 export type TipCard = {
   id: string;
-  topic: (typeof TOPICS)[number]["value"];
+  topic: (typeof TOPICS)[number]["value"] | "teeth";
   verdict: Verdict;
   title: string;
   tip: string;
