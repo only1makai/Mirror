@@ -17,7 +17,11 @@ export default function ResetFaceHistoryButton() {
 
   function handleConfirm() {
     startTransition(async () => {
-      const result = await resetFaceHistory();
+      const result = await resetFaceHistory().catch(() => ({
+        ok: false as const,
+        message:
+          "The connection dropped before Mirror heard back, so some photos may still be there. Reset again when you’re online.",
+      }));
       if (result.ok) {
         setStage("success");
         setMessage(
