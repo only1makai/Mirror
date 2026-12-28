@@ -1,16 +1,24 @@
 "use client";
 
 import { useId, useState } from "react";
+import { tooCloseToStart } from "@/lib/goal";
 import {
+  HELP_LABEL,
+  helpFor,
   routineFor,
+  treatmentInUse,
+  type Habit,
+  type HelpsWith,
   type Product,
   type RoutineArea,
   type RoutineItem,
+  type RoutineSettings,
   type RoutineStep,
   type TypeOption,
 } from "@/lib/routine";
 import type { UpcomingEvent } from "@/lib/goal-load";
 import AddProduct from "./AddProduct";
+import AddHabit from "./AddHabit";
 
 export default function Routine({
   area,
@@ -18,20 +26,24 @@ export default function Routine({
   savedType,
   isSensitive,
   steps,
-  products,
+  kinds,
   active,
   event,
   today,
+  settings,
+  onHelp,
 }: {
   area: RoutineArea;
   types: TypeOption[];
   savedType: string | null;
   isSensitive: boolean;
   steps: RoutineStep[];
-  products: Product[];
+  kinds: (Product | Habit)[];
   active: RoutineItem[];
   event: UpcomingEvent | null;
   today: string;
+  settings: RoutineSettings;
+  onHelp: (next: HelpsWith | null) => void;
 }) {
   const id = useId();
   // Choosing another type here only changes what is shown. The reading form
@@ -40,7 +52,17 @@ export default function Routine({
   const [adding, setAdding] = useState<string | null>(null);
 
   const saved = types.find((t) => t.id === savedType);
-  const routine = type ? routineFor(steps, area, type, isSensitive) : null;
+  const inUseKinds = new Set(
+    active.flatMap((i) => (i.product ? [i.product.category] : [])),
+  );
+  const routine = type
+    ? routineFor(steps, area, type, isSensitive, settings, inUseKinds)
+    : null;
+  const products = kinds.filter((k): k is Product => !k.is_habit);
+  const help =
+    area === "skin" && type && settings.effort !== "simple"
+      ? helpFor(steps, type, isSensitive)
+      : null;
 
   return (
     <div className="card">
@@ -71,11 +93,51 @@ export default function Routine({
         </p>
       )}
 
-      {routine?.products.map((s) => {
-        const product = products.find((p) => p.category === s.product_category);
-        const inUse = active.some(
-          (i) => i.product?.category === s.product_category,
-        );
+      {help && help.length > 0 && (
+        <div style={{ marginTop: 16 }}>
+          <h3 id={`${id}-help`} className="routine-ask">
+            What would you like help with?
+          </h3>
+          <div
+            className="scale wrap"
+            role="group"
+            aria-labelledby={`${id}-help`}
+          >
+            {help.map((h) => {
+              const on = settings.helps_with === h;
+              return (
+                <button
+                  key={h}
+                  type="button"
+                  className={on ? "on" : ""}
+                  aria-pressed={on}
+                  // A second tap on the same answer takes it back.
+                  onClick={() => onHelp(on ? null : h)}
+                >
+                  {HELP_LABEL[h]}
+                </button>
+              );
+            })}
+          </div>
+          <p className="muted" style={{ margin: "8px 0 0" }}>
+            Pick one, or none. One treatment at a time is plenty.
+          </p>
+        </div>
+      )}
+      {help && help.length === 0 && (
+        <p className="muted" style={{ margin: "12px 0 0" }}>
+          You marked your skin as sensitive, so Mirror doesn’t suggest a
+          treatment. A dermatologist can.
+        </p>
+      )}
+
+      {routine?.shown.map((s) => {
+        const kind = kinds.find((k) => k.category === s.product_category);
+        const inUse =
+          !!s.product_category && inUseKinds.has(s.product_category);
+        const later =
+          !!kind && !!event && tooCloseToStart(kind, today, event.on);
+        const other = treatmentInUse(steps, s, active);
         return (
           <div key={s.id} className="routine-step">
             <div className="routine-head">
@@ -85,7 +147,10 @@ export default function Routine({
               </h3>
               {inUse ? (
                 <span className="muted">In use</span>
+              ) : kind?.is_habit && s.schedule ? (
+                <AddHabit habit={kind} schedule={s.schedule} />
               ) : (
+                kind &&
                 adding !== s.id && (
                   <button
                     type="button"
@@ -99,8 +164,15 @@ export default function Routine({
               )}
             </div>
             <p>{s.body}</p>
-            {product && (
-              <p className="muted">For example: {product.examples}.</p>
+            {!inUse && adding !== s.id && (later || other) && (
+              <p className="hold-note">
+                {later
+                  ? `Save it for after ${event!.name}.${kind?.is_habit ? "" : " Already using it? Add it with the day you started."}`
+                  : `You already use ${other!.product_name}. Use one treatment at a time.`}
+              </p>
+            )}
+            {kind && !kind.is_habit && (
+              <p className="muted">For example: {kind.examples}.</p>
             )}
             <Source step={s} />
             {adding === s.id && !inUse && s.product_category && s.schedule && (
@@ -111,7 +183,7 @@ export default function Routine({
                   event={event}
                   today={today}
                   preset={{
-                    name: product?.name ?? s.title,
+                    name: kind?.name ?? s.title,
                     category: s.product_category,
                     schedule: s.schedule,
                   }}

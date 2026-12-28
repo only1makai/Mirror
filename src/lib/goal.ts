@@ -1,5 +1,5 @@
 import { addDays, daysBetween } from "@/lib/day";
-import type { Product } from "@/lib/routine";
+import type { Habit, Product } from "@/lib/routine";
 
 // What the user is getting ready for, and the plan that works back from its
 // date. Fixed rules, no model: the same date always gives the same plan. The
@@ -242,11 +242,16 @@ export function planFor(
 // how it treats you. Only ever warns, like the one-change-at-a-time check.
 // Sunscreen never warns: protecting skin matters more.
 export function tooCloseToStart(
-  product: Pick<Product, "area" | "never_wait" | "ok_before_event"> | null,
+  product: Pick<
+    Product | Habit,
+    "area" | "never_wait" | "ok_before_event" | "is_habit"
+  > | null,
   startedOn: string,
   targetOn: string,
 ): boolean {
   if (product?.never_wait) return false;
+  // A cold cloth is as safe the morning of the event as any other day.
+  if (product?.is_habit && product.ok_before_event) return false;
   const days = daysBetween(startedOn, targetOn);
   if (days < 0) return false;
   if (days <= LAST_DAYS) return true;

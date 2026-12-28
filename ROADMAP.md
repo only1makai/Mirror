@@ -139,7 +139,15 @@ These protect what's shipped before anything new gets built on top.
   - Adding a product warns when it's too close to the event to try something new, and says when its judging date falls after the event. It never blocks an add.
   - After the day, Mirror looks back at days checked in, steps ticked and what you kept, then offers Stay Ready. It never says how you looked.
   - Needs migration `0011`, after `0007`.
-  - Not built: the Simple, Standard or Extra setting, which is its own item (Q15). Everyone gets the same routine until then. The before and after photo on the look back belongs to the plan's step 6; until then it links to Progress.
+  - Not built: the before and after photo on the look back. It belongs to the plan's step 6; until then it links to Progress.
+
+- [x] **3.11 A gentle start, and a setting that adds steps** (step 2 of the owner's revised plan, 2026-12-28)
+  - Everyone starts on Simple: cleanser, moisturizer, sunscreen and washing your hair. Standard adds one treatment for the thing the user asks for help with. Extra adds hair styling, a cold cloth, gua sha and tidying brows.
+  - A higher setting adds steps, never stronger products. Going back to Simple keeps whatever is already in use.
+  - Close to an event, a new treatment says to save it for after. A second treatment says to use one at a time. Neither blocks an add.
+  - Quick fixes like a cold cloth get a daily tick and no judging date.
+  - Needs migration `0012`, after `0007` and `0011`.
+  - Not built: asking about age, pregnancy, allergies or skin conditions. The acne gel's own warning still shows before it is added. How teens are handled is the owner's call (Q16).
 
 ---
 
@@ -200,4 +208,5 @@ Do not start these. They need a decision recorded here first (see Q7, Q8).
 - **Q12. Vision model.** `VISION_MODEL` is pinned and the call uses a beta header (`server-side-fallback-2026-07-01`). Keep as is, or move to a cheaper model / drop the beta?
 - **Q13. What Correlate compares.** 4.1 was written around breakout counts and sleep, which the check-in no longer collects. Use skin taps and routine ticks instead, or bring one of those questions back?
 - **Q14. Measuring faces.** May the face shape scan and side-profile advice measure proportions, as a narrow exception to the no-ratios rule? Until answered, both stay out.
-- **Q15. Routine effort.** Should the user choose how many routine steps they get, or is it the same for everyone? Answered by the owner, 2026-12-28: everyone starts gentle, with a setting that adds steps. Not built yet.
+- **Q15. Routine effort.** Should the user choose how many routine steps they get, or is it the same for everyone? Answered by the owner, 2026-12-28: everyone starts gentle, with a setting that adds steps. Built as 3.11.
+- **Q16. Teens.** Should Mirror ask for age, and keep teens on Simple plus basic acne care? Until answered, it doesn't ask and every setting is open to everyone.
