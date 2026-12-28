@@ -127,7 +127,7 @@ src/lib/
 |---|---|
 | No scoring, anywhere, enforced in schema | The product thesis. Scoring norms don't generalize; adding a number rebuilds the thing Mirror replaces. |
 | Vision output is a suggestion, never an authoritative write | Photo-based face-shape classification tested unreliable on this project (see `0003_readings.sql`). The manual path is the trusted one. |
-| Automatic readings are capped: 2 per set of photos, 4 per person in 7 days, 100 for everyone in 30 days | Each one is a paid call on the owner's account and anyone can sign up. The limits live in Postgres, where a user's own key can't change them (`0009_reading_attempts`, applied by the owner before the cap is merged). |
+| Automatic readings are capped: 2 per set of photos, 4 per person in 7 days, 100 for everyone in 30 days | Each one is a paid call on the owner's account and anyone can sign up. The limits live in Postgres, where a user's own key can't change them (`0009_reading_attempts`, applied by the owner before the cap is merged). People in `testers` (`0010`) skip only the per-person limit; the list is edited in the Supabase dashboard, never from the app. |
 | `face_shape_source` records model vs. manual | Keeps the suggestion/override split in the data, not just the UI. |
 | `face_shape_primary_id` is `NOT NULL` | A reading without a primary shape is incomplete; the form blocks submit on it. |
 | No `user_id` on child tables | Ownership can't drift from the parent session. |
