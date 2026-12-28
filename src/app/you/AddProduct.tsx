@@ -88,6 +88,7 @@ export default function AddProduct({
           value={name}
           onChange={(e) => setName(e.target.value)}
           placeholder="The one you’re using"
+          maxLength={200}
         />
       </div>
       {!preset && (
