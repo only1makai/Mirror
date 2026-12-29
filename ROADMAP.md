@@ -157,7 +157,7 @@ Observations, never causal claims. Hard rule: no association is shown unless the
 
 - [x] **4.0 "Is this working?"** (step 6 of the owner's revised plan, 2026-12-28)
   - Under Progress, each product shows the last photos from before it started next to the latest ones, what to look for, and which other products came or went in between. Today asks about one product when its date arrives. The user answers yes, can't tell or no; Mirror never answers for them.
-  - Skin taps are counted for the four weeks before and the latest four, and show only with about four check-ins a week on both sides. Routine ticks show how often it was used. One constant, `USE_CHECK_INS`, turns both off if the owner decides against them (Q13).
+  - Skin taps are counted for the four weeks before and the latest four, and show only with about four check-ins a week on both sides. Routine ticks show how often it was used. The owner said yes to using both (Q13).
   - The look back after a goal shows the before and after photos, which 3.10 left out.
   - Needs migration `0018`, after `0007`.
   - Covers the before-and-after half of 4.1 and 4.2. Shine against sleep is not built, because the check-in no longer asks about either.
@@ -213,7 +213,7 @@ Do not start these. They need a decision recorded here first (see Q7, Q8).
 - **Q10. A non-production database.** There is only the production Supabase project, so the agent can't test migrations or DB-touching scripts. Create a dev project, or keep all DB changes owner-applied?
 - **Q11. Supabase auto-pause.** Accept the free-tier pause (owner resumes manually), add a keep-alive ping, or upgrade?
 - **Q12. Vision model.** `VISION_MODEL` is pinned and the call uses a beta header (`server-side-fallback-2026-07-01`). Keep as is, or move to a cheaper model / drop the beta?
-- **Q13. What Correlate compares.** 4.1 was written around breakout counts and sleep, which the check-in no longer collects. Use skin taps and routine ticks instead, or bring one of those questions back? 4.0 is built on skin taps and routine ticks, as recommended, and waits for the owner's answer.
+- **Q13. What Correlate compares.** 4.1 was written around breakout counts and sleep, which the check-in no longer collects. Use skin taps and routine ticks instead, or bring one of those questions back? Answered by the owner, 2026-12-29: use skin taps and routine ticks. Built as 4.0.
 - **Q14. Measuring faces.** May the face shape scan and side-profile advice measure proportions, as a narrow exception to the no-ratios rule? Until answered, both stay out.
 - **Q15. Routine effort.** Should the user choose how many routine steps they get, or is it the same for everyone? Answered by the owner, 2026-12-28: everyone starts gentle, with a setting that adds steps. Built as 3.11.
 - **Q16. Teens.** Should Mirror ask for age, and keep teens on Simple plus basic acne care? Until answered, it doesn't ask and every setting is open to everyone.
