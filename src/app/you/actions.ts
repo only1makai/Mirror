@@ -97,11 +97,14 @@ export async function addOwned(input: {
   return saved(error);
 }
 
+// An answer to "Is this working?" was about the last time they used it.
 export async function startOwned(id: string) {
   return change(id, {
     on_shelf: false,
     started_at: dayIn(await userTimeZone()),
     started_roughly: false,
+    verdict: null,
+    verdict_on: null,
   });
 }
 
@@ -118,7 +121,15 @@ export async function setSchedule(id: string, schedule: Schedule) {
 async function change(
   id: string,
   values: Partial<
-    Pick<StackItem, "on_shelf" | "started_at" | "started_roughly" | "schedule">
+    Pick<
+      StackItem,
+      | "on_shelf"
+      | "started_at"
+      | "started_roughly"
+      | "schedule"
+      | "verdict"
+      | "verdict_on"
+    >
   >,
 ) {
   const supabase = await createClient();

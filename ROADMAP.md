@@ -176,6 +176,12 @@ These protect what's shipped before anything new gets built on top.
   - Needs migration `0017`, after `0013`.
   - Not built: the close-up photo and its reading, which need the Claude key and their own small count inside the monthly limit.
 
+- [x] **3.14 Teeth tips** (last step of the owner's revised plan, 2026-12-28)
+  - Eight whitening cards under Your look, off until the user turns them on. They never show on Today or All tips, and the database refuses one that tries.
+  - Same cards as 3.13: a verdict, the evidence, what to watch for, a source and a checked date. A dentist comes first.
+  - No photo is read and no shade is picked or stored. The fourth "smile" photo is still the owner's call (Q7).
+  - Needs migration `0019`, after `0016`.
+
 ---
 
 ## Phase 4 — Correlate (PRD §5)

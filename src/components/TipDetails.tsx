@@ -23,7 +23,7 @@ export default function TipDetails({ card }: { card: TipCard }) {
       </p>
       <details className="routine-more tip-more">
         <summary className="muted">
-          {verdictLabel(card.verdict)}. See why
+          {verdictLabel(card)}. See why
         </summary>
         <p className="muted">
           <strong>What it does:</strong> {card.claim}

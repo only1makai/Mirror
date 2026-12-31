@@ -80,6 +80,7 @@ supabase/migrations/          0001_init (core tables, RLS, bucket), 0002_referen
                               0016_tip_cards (a checked card behind every tip on Today, and what the user did with the weekly pick). Owner applies it, after 0013, before that PR is merged.
                               0017_spot_check (advice for one pimple, and the spots people asked to be reminded about). Owner applies it, after 0013, before that PR is merged.
                               0018_product_verdicts (the answer to "Is this working?"). Owner applies it, after 0007, before that PR is merged.
+                              0019_teeth_tips (whitening tips and the user's own switch for them, off by default). Owner applies it, after 0016, before that PR is merged.
 scripts/                      Node scripts: run-migration, verify-*, seed-compare, inventory-0b, wipe-0b,
                               otp-diagnose, gen-icons. Several touch production. See "Never".
                               copy-face-engine runs before dev and build, and only copies files into public/face/.
@@ -98,6 +99,7 @@ src/app/
   you/shelf/                  What you own: morning and night order, clashes, the one missing basic (rules in src/lib/owned.ts)
   you/hair/, you/barber/      Hair card (three cuts, past cuts, keep/change/not again) and barber card
   you/shape/                  Face shape scan: five photos, check the dots, correct the answer. Runs on the device
+  you/teeth/                  Whitening tips, off until the user turns them on. Cards from reference_tip_cards
   you/beard/, brows/, glasses/  The other Your look cards. Their saves are in you/look-actions.ts
   log/, stack/                Redirects to / and /you
   reading/[sessionId]/        Reading review form + submit action (the only writer of readings)
@@ -135,6 +137,7 @@ src/lib/
 - Care advice lives in `reference_routine_steps` and `reference_products`, never in components. Every row needs a `basis` (whose advice it is) and a source link that says the same thing. Leave out anything a doctor should decide.
 - Tips on Today and on All tips are rows in `reference_tip_cards`, and the database refuses one without evidence, a risk line, a source and the day it was checked. Change `checked_on` only after reading the page again, twice a year.
 - Spot check advice is rows in `reference_spot_advice`, each with its evidence, risk, source and the day it was checked. Change `checked_on` only after reading the page again.
+- Tips on Today and on All tips are rows in `reference_tip_cards`, and the database refuses one without evidence, a risk line, a source and the day it was checked. Teeth cards are in the same table but show only on `/you/teeth`, and the database refuses one on Today. Change `checked_on` only after reading the page again, twice a year.
 - Header comment on every migration explaining what and why.
 
 **Supabase calls**
@@ -146,7 +149,7 @@ src/lib/
 - Nullable fields use `anyOf: [{type:"string", enum:[...]}, {type:"null"}]`, built through the shared helpers in `schema.ts`. Never `type: ["string","null"]` with an `enum`: structured outputs rejects it (this caused a live 400).
 - Enums are generated at request time from live reference rows. `validate.ts` re-checks every id and nulls anything that doesn't match. Never hardcode vocabulary values.
 - Millimetre measurement fields are absent from the model schema. A photo has no scale reference. Keep them out.
-- Teeth is never model-populated; there is no fourth capture angle.
+- Teeth is never model-populated; there is no fourth capture angle. The teeth tips never use a photo or a shade.
 - `face_shape_source` is `model` only when the suggested shape is submitted untouched; any edit makes it `manual`.
 - Bump the `READING_MODEL_VERSION` suffix whenever the prompt or schema changes shape.
 - Anthropic client: 100s timeout, `maxRetries: 0`, under the route's 120s `maxDuration`. Retry is the user's choice via the "Try again" button.

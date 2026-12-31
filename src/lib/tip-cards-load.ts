@@ -9,7 +9,7 @@ import {
 import type { TipCard } from "@/lib/tip-cards";
 import type { WeekAnswer } from "@/lib/one-thing";
 
-export async function loadCards() {
+async function cards(teeth: boolean) {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("reference_tip_cards")
@@ -19,10 +19,15 @@ export async function loadCards() {
         `week_order, covered_by, product:reference_products(${PRODUCT_COLUMNS})`,
     )
     .eq("is_offered", true)
+    .filter("topic", teeth ? "eq" : "neq", "teeth")
     .order("card_order")
     .order("id");
   return { cards: (data ?? []) as unknown as TipCard[], error };
 }
+
+// Everything except teeth, which nobody sees without asking for it.
+export const loadCards = () => cards(false);
+export const loadTeethCards = () => cards(true);
 
 // What the weekly pick needs beyond what Today already loads.
 export async function loadForOneThing() {

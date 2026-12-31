@@ -17,6 +17,7 @@ function done(error: { message: string } | null): Result {
   revalidatePath("/you/hair");
   revalidatePath("/you/beard");
   revalidatePath("/you/glasses");
+  revalidatePath("/you/teeth");
   return { ok: true };
 }
 
@@ -57,6 +58,10 @@ export async function saveGlassesProblems(
 
 export async function saveHeight(height: Height): Promise<Result> {
   return saveProfile({ height });
+}
+
+export async function setTeethTips(on: boolean): Promise<Result> {
+  return saveProfile({ show_teeth: on });
 }
 
 export async function startBeardTrial(styleId: string): Promise<Result> {
