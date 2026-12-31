@@ -182,6 +182,13 @@ These protect what's shipped before anything new gets built on top.
   - No photo is read and no shade is picked or stored. The fourth "smile" photo is still the owner's call (Q7).
   - Needs migration `0019`, after `0016`.
 
+- [x] **3.15 A hair page that explains itself** (owner request, 2026-12-31)
+  - A reading now fills in hair thickness as well as hair type, and leaves it empty when the hair is wet, styled flat, covered or very short.
+  - Every hair question has an info button that says what it means and how to tell.
+  - Each cut has a drawing, front and side, on the hair card and the barber card.
+  - Styling tips for the user's hair type sit under the cuts at every routine setting: what to use and how. Needs migration `0020`.
+  - Not built: cowlicks from photos. The three photos never show the crown.
+
 ---
 
 ## Phase 4 — Correlate (PRD §5)

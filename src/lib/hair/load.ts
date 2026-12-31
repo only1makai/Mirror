@@ -33,6 +33,7 @@ type Reading = {
   face_shape_secondary_id: string | null;
   face_shape_source: "model" | "manual" | null;
   hair_type_id: string | null;
+  hair_thickness: Thickness | null;
 };
 
 // Everything the You tab knows about hair and face shape, read once.
@@ -46,7 +47,7 @@ export async function loadHair() {
         .from("readings")
         .select(
           "created_at, face_shape_primary_id, face_shape_secondary_id, " +
-            "face_shape_source, hair_type_id",
+            "face_shape_source, hair_type_id, hair_thickness",
         )
         .order("created_at", { ascending: false })
         .limit(1)
@@ -87,6 +88,13 @@ export async function loadHair() {
     hasReading: !!r,
     hasShapeScan: !!scan.data,
     hairTypeId: p?.hair_type_id ?? r?.hair_type_id ?? null,
+    readingThickness: r?.hair_thickness ?? null,
+    // Named on the hair questions, so nobody takes a pre-filled answer for
+    // something they said there.
+    fromReading: [
+      r?.hair_type_id && "your hair type",
+      r?.hair_thickness && "how thick it is",
+    ].filter((x): x is string => !!x),
     faceShapeIds: shapes,
     answers: p && toAnswers(p, shapes),
     haircuts: (haircuts.data ?? []) as Haircut[],

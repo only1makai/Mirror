@@ -1,3 +1,4 @@
+import { THICKNESSES, type Thickness } from "@/lib/hair/pick";
 import {
   DIMORPHISM_CLASSIFICATIONS,
   JAW_ANGLES,
@@ -110,6 +111,10 @@ export function validateSuggestion(
     skin_is_sensitive: o.skin_is_sensitive === true,
     skin_quality_flag: str(o.skin_quality_flag, 300),
     hair_type_id: pickId(o.hair_type_id, hairIds),
+    hair_thickness: pickId(
+      o.hair_thickness,
+      new Set(THICKNESSES),
+    ) as Thickness | null,
     hair_quality_flag: str(o.hair_quality_flag, 300),
     dimorphism_summary: str(o.dimorphism_summary, 500),
     dimorphism_findings: dimorphism,

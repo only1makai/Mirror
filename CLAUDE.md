@@ -81,6 +81,7 @@ supabase/migrations/          0001_init (core tables, RLS, bucket), 0002_referen
                               0017_spot_check (advice for one pimple, and the spots people asked to be reminded about). Owner applies it, after 0013, before that PR is merged.
                               0018_product_verdicts (the answer to "Is this working?"). Owner applies it, after 0007, before that PR is merged.
                               0019_teeth_tips (whitening tips and the user's own switch for them, off by default). Owner applies it, after 0016, before that PR is merged.
+                              0020_hair_page (hair thickness on a reading, and how to use each styling product). Owner applies it, after 0012, before that PR is merged.
 scripts/                      Node scripts: run-migration, verify-*, seed-compare, inventory-0b, wipe-0b,
                               otp-diagnose, gen-icons. Several touch production. See "Never".
                               copy-face-engine runs before dev and build, and only copies files into public/face/.
@@ -97,7 +98,7 @@ src/app/
   compare/working/            "Is this working?": photos from before a product and now, and the user's answer
   you/                        You: about you, Your look links, care routines, product stack
   you/shelf/                  What you own: morning and night order, clashes, the one missing basic (rules in src/lib/owned.ts)
-  you/hair/, you/barber/      Hair card (three cuts, past cuts, keep/change/not again) and barber card
+  you/hair/, you/barber/      Hair card (three cuts, styling tips, past cuts, keep/change/not again) and barber card
   you/shape/                  Face shape scan: five photos, check the dots, correct the answer. Runs on the device
   you/teeth/                  Whitening tips, off until the user turns them on. Cards from reference_tip_cards
   you/beard/, brows/, glasses/  The other Your look cards. Their saves are in you/look-actions.ts
@@ -113,7 +114,8 @@ src/lib/
   supabase/                   client, server, middleware helpers, timeout-fetch
   day.ts, time-zone.ts        Calendar days in the user's own time zone, never UTC
   photo-week.ts               The weekly photo limit and the last complete session
-  hair/                       pick (the rules, no imports), load (answers + tables), ask (the two-week question)
+  hair/                       pick (the rules, no imports), load (answers + tables), ask (the two-week question),
+                              drawings (what each cut looks like, by cut id)
   shape/                      Face shape scan: engine (finds the face, in the browser), measure and decide (the rules), words
   look/                       beard (the rules, type imports only), load (tips + answers), ask (the two-week question)
   goal.ts, goal-load.ts       Goals: the plan that works back from a date (the rules, type imports only besides day.ts), and the current goal
@@ -149,6 +151,7 @@ src/lib/
 - Nullable fields use `anyOf: [{type:"string", enum:[...]}, {type:"null"}]`, built through the shared helpers in `schema.ts`. Never `type: ["string","null"]` with an `enum`: structured outputs rejects it (this caused a live 400).
 - Enums are generated at request time from live reference rows. `validate.ts` re-checks every id and nulls anything that doesn't match. Never hardcode vocabulary values.
 - Millimetre measurement fields are absent from the model schema. A photo has no scale reference. Keep them out.
+- Cowlicks are never model-populated: no photo shows the crown, and styled or pushed-back hair hides the front.
 - Teeth is never model-populated; there is no fourth capture angle. The teeth tips never use a photo or a shade.
 - `face_shape_source` is `model` only when the suggested shape is submitted untouched; any edit makes it `manual`.
 - Bump the `READING_MODEL_VERSION` suffix whenever the prompt or schema changes shape.

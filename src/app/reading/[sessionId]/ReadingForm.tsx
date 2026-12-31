@@ -13,6 +13,9 @@ import {
   type Vocabularies,
 } from "@/lib/types";
 import { useRef } from "react";
+import FieldLabel from "@/components/FieldLabel";
+import { HAIR_INFO, THICKNESS_OPTIONS } from "@/app/you/hair/options";
+import type { Thickness } from "@/lib/hair/pick";
 import { clearDraft, keepDraft, loadDraft } from "@/lib/reading-draft";
 import { saveReading } from "./actions";
 
@@ -53,7 +56,7 @@ function Fold({
   );
 }
 
-// Three questions up front, only one of them required. Everything else is
+// Four questions up front, only one of them required. Everything else is
 // still here and still saved, folded away so that finishing a capture does not
 // feel like filling in a questionnaire.
 //
@@ -105,6 +108,7 @@ export default function ReadingForm({
   const [skinFlag, setSkinFlag] = useState("");
 
   const [hairType, setHairType] = useState("");
+  const [thickness, setThickness] = useState<Thickness | "">("");
   const [hairFlag, setHairFlag] = useState("");
 
   const [summary, setSummary] = useState("");
@@ -144,6 +148,7 @@ export default function ReadingForm({
     setSensitive(s.skin_is_sensitive);
     setSkinFlag(s.skin_quality_flag ?? "");
     setHairType(s.hair_type_id ?? "");
+    setThickness(s.hair_thickness ?? "");
     setHairFlag(s.hair_quality_flag ?? "");
     setSummary(s.dimorphism_summary ?? "");
     setTraits(
@@ -275,6 +280,7 @@ export default function ReadingForm({
       skin_is_sensitive: sensitive,
       skin_quality_flag: skinFlag.trim() === "" ? null : skinFlag.trim(),
       hair_type_id: hairType === "" ? null : hairType,
+      hair_thickness: thickness === "" ? null : thickness,
       hair_quality_flag: hairFlag.trim() === "" ? null : hairFlag.trim(),
       dimorphism_summary: summary.trim() === "" ? null : summary.trim(),
       dimorphism_findings: Object.entries(traits)
@@ -430,7 +436,7 @@ export default function ReadingForm({
             ))}
           </select>
         </div>
-        <div className="field" style={{ marginBottom: 0 }}>
+        <div className="field">
           <label htmlFor="hair-type">Hair type (optional)</label>
           <select
             id="hair-type"
@@ -441,6 +447,26 @@ export default function ReadingForm({
             <option value="">Not set</option>
             {vocab.hairTypes.map((o) => (
               <option key={o.id} value={o.id}>
+                {o.label}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="field" style={{ marginBottom: 0 }}>
+          <FieldLabel
+            label="Hair thickness (optional)"
+            htmlFor="hair-thickness"
+            info={HAIR_INFO.thickness}
+          />
+          <select
+            id="hair-thickness"
+            className="select"
+            value={thickness}
+            onChange={(e) => setThickness(e.target.value as Thickness | "")}
+          >
+            <option value="">Not set</option>
+            {THICKNESS_OPTIONS.map((o) => (
+              <option key={o.value} value={o.value}>
                 {o.label}
               </option>
             ))}

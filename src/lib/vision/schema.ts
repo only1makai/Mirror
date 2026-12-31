@@ -1,3 +1,4 @@
+import { THICKNESSES } from "@/lib/hair/pick";
 import {
   DIMORPHISM_CLASSIFICATIONS,
   JAW_ANGLES,
@@ -66,6 +67,7 @@ export function buildReadingSchema(v: Vocabularies) {
       "skin_is_sensitive",
       "skin_quality_flag",
       "hair_type_id",
+      "hair_thickness",
       "hair_quality_flag",
       "dimorphism_summary",
       "dimorphism_findings",
@@ -99,6 +101,10 @@ export function buildReadingSchema(v: Vocabularies) {
       },
       skin_quality_flag: nullableString(),
       hair_type_id: nullableEnum(v.hairTypes.map((o) => o.id)),
+      hair_thickness: nullableEnum(
+        THICKNESSES,
+        "How full the hair looks. Null unless dry, uncovered hair with some length is clearly visible.",
+      ),
       hair_quality_flag: nullableString(),
       dimorphism_summary: nullableString(
         "One neutral descriptive sentence for the summary screen. Never a score, ranking, or judgement of attractiveness.",

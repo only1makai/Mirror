@@ -42,4 +42,4 @@ export const VISION_MODEL = "claude-opus-5";
 // surfaced to the user, and never treated as a confidence signal. Bump the
 // suffix whenever the prompt or the output schema changes shape, so an old
 // row stays traceable to what produced it.
-export const READING_MODEL_VERSION = `${VISION_MODEL}/suggest-v1`;
+export const READING_MODEL_VERSION = `${VISION_MODEL}/suggest-v2`;

@@ -7,6 +7,7 @@ import Choices from "./Choices";
 import {
   COWLICK_OPTIONS,
   FEATURE_OPTIONS,
+  HAIR_INFO,
   MINUTES_OPTIONS,
   THICKNESS_OPTIONS,
 } from "./options";
@@ -56,24 +57,28 @@ export default function HairQuestions({
     <div>
       <Choices
         label="Your hair type"
+        info={HAIR_INFO.hairType}
         options={hairTypes.map((h) => ({ value: h.id, label: h.display_name }))}
         on={hairType ? [hairType] : []}
         onTap={setHairType}
       />
       <Choices
         label="How thick is it?"
+        info={HAIR_INFO.thickness}
         options={THICKNESS_OPTIONS}
         on={thickness ? [thickness] : []}
         onTap={setThickness}
       />
       <Choices
         label="Minutes you’ll style it on a normal morning"
+        info={HAIR_INFO.minutes}
         options={MINUTES_OPTIONS}
         on={minutes ? [minutes] : []}
         onTap={setMinutes}
       />
       <Choices
         label="Any cowlicks? Skip this if you have none."
+        info={HAIR_INFO.cowlicks}
         options={COWLICK_OPTIONS}
         on={cowlicks}
         onTap={(v) => setCowlicks(toggle(cowlicks, v))}
@@ -82,6 +87,7 @@ export default function HairQuestions({
           the other. */}
       <Choices
         label="What do you like? Pick any."
+        info={HAIR_INFO.likes}
         options={FEATURE_OPTIONS}
         on={likes}
         onTap={(v) => {
@@ -91,6 +97,7 @@ export default function HairQuestions({
       />
       <Choices
         label="What do you never want? Pick any."
+        info={HAIR_INFO.nevers}
         options={FEATURE_OPTIONS}
         on={nevers}
         onTap={(v) => {

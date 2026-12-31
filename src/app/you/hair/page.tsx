@@ -10,6 +10,7 @@ import HairQuestions from "./HairQuestions";
 import PickCard from "./PickCard";
 import PastCuts, { VerdictQuestion } from "./PastCuts";
 import FaceShapeAnswer from "./FaceShapeAnswer";
+import StylingTips from "./StylingTips";
 import HeightNote from "./HeightNote";
 
 export const dynamic = "force-dynamic";
@@ -18,19 +19,27 @@ async function HairContent() {
   const hair = await loadHair();
   if (hair.error) return <LoadError error={hair.error} />;
   const { profile, answers } = hair;
+  const hairType = hair.hairTypes.find((h) => h.id === hair.hairTypeId);
+  const tips = hairType && <StylingTips hairType={hairType} />;
 
   if (!profile || !answers) {
     return (
       <>
         <p className="muted" style={{ marginTop: 0 }}>
           Your hair decides what a cut can do, so it goes first.
+          {hair.fromReading.length > 0 &&
+            ` Your last reading filled in ${hair.fromReading.join(" and ")}. Change ${hair.fromReading.length > 1 ? "them" : "it"} if that looks wrong.`}
         </p>
         <div className="card">
           <HairQuestions
             hairTypes={hair.hairTypes}
-            initial={{ hair_type_id: hair.hairTypeId ?? undefined }}
+            initial={{
+              hair_type_id: hair.hairTypeId ?? undefined,
+              thickness: hair.readingThickness ?? undefined,
+            }}
           />
         </div>
+        {tips}
       </>
     );
   }
@@ -86,6 +95,8 @@ async function HairContent() {
           }
         />
       ))}
+
+      {tips}
 
       <details className="card fold">
         <summary>
