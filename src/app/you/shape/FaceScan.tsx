@@ -52,7 +52,8 @@ const LOOK_AWAY = "Got it. Look to one side";
 const CHECKLIST = [
   "Prop your phone up at eye level, somewhere bright",
   "Step back about 5 feet. Up close, a camera makes a face look longer",
-  "Hair off your forehead and jaw, glasses off, face relaxed",
+  "Push your hair all the way back, off your forehead and jaw",
+  "Glasses off, face relaxed",
   "Sound on: it beeps for each photo, so there’s nothing to tap",
 ];
 
