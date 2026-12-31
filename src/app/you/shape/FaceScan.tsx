@@ -357,7 +357,7 @@ function Pick({ shapes, onBack }: { shapes: Option[]; onBack: () => void }) {
             const ok = await save(() =>
               saveShapeScan({ first, second: null, source: "manual" }),
             );
-            if (ok) router.push("/you");
+            if (ok) router.push("/look");
           }}
         />
         {error && (

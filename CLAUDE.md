@@ -81,6 +81,7 @@ supabase/migrations/          0001_init (core tables, RLS, bucket), 0002_referen
                               0017_spot_check (advice for one pimple, and the spots people asked to be reminded about). Owner applies it, after 0013, before that PR is merged.
                               0018_product_verdicts (the answer to "Is this working?"). Owner applies it, after 0007, before that PR is merged.
                               0019_teeth_tips (whitening tips and the user's own switch for them, off by default). Owner applies it, after 0016, before that PR is merged.
+                              0021_look_tab_words (one tip's wording). Owner applies it, after 0012. The app works without it.
 scripts/                      Node scripts: run-migration, verify-*, seed-compare, inventory-0b, wipe-0b,
                               otp-diagnose, gen-icons. Several touch production. See "Never".
                               copy-face-engine runs before dev and build, and only copies files into public/face/.
@@ -95,7 +96,8 @@ src/app/
   spot/                       Spot check: a few questions about one pimple, what to do tonight, one follow-up (rules in src/lib/spot.ts)
   compare/                    Side-by-side, slider, timeline scrub, PNG export
   compare/working/            "Is this working?": photos from before a product and now, and the user's answer
-  you/                        You: about you, Your look links, care routines, product stack
+  look/                       Your look: one tile per card. The cards themselves are still under you/
+  you/                        You: a dashboard of what you use, your look picks and care routines
   you/shelf/                  What you own: morning and night order, clashes, the one missing basic (rules in src/lib/owned.ts)
   you/hair/, you/barber/      Hair card (three cuts, past cuts, keep/change/not again) and barber card
   you/shape/                  Face shape scan: five photos, check the dots, correct the answer. Runs on the device
@@ -115,7 +117,7 @@ src/lib/
   photo-week.ts               The weekly photo limit and the last complete session
   hair/                       pick (the rules, no imports), load (answers + tables), ask (the two-week question)
   shape/                      Face shape scan: engine (finds the face, in the browser), measure and decide (the rules), words
-  look/                       beard (the rules, type imports only), load (tips + answers), ask (the two-week question)
+  look/                       beard and picks (the rules, type imports only; picks says which ones reach the routine), load (tips + answers), ask (the two-week question)
   goal.ts, goal-load.ts       Goals: the plan that works back from a date (the rules, type imports only besides day.ts), and the current goal
   tip-cards.ts, tip-cards-load.ts  Tip cards: verdict labels, the tip of the day, and loading them
   one-thing.ts                The one change to suggest after a scan (the rules, no model, never the photos)
@@ -182,6 +184,7 @@ src/lib/
 | Face shape needs an answer, and "Not sure" is one | Stored as a null `face_shape_primary_id` with a null source (`0005`). A forced guess would be treated as fact by everything built on it. The form still blocks an unanswered question. |
 | A goal names an event, never something to fix, and its plan comes from the date only | Dates can feed worry about looks. So there is no "percent ready", no body or weight goal, no extra photos near the day, and the look back counts days and steps, not looks (`0011_goals`). |
 | Everyone starts on the Simple routine, and only the user changes it | The setting adds steps, never stronger products, and shows one treatment for the thing the user picked, never something read from a photo. Going down never removes what's in use (`0012_routine_effort`). |
+| A haircut or facial hair the user goes with shows in the routine | It is their own pick, so its styling and upkeep show at every setting. The newest one counts until they say "not again" (`src/lib/look/picks.ts`). |
 | Use what they own before suggesting they buy | Mirror names one missing basic, never a shopping list, and says a product clashes or can wait, never that it is good or bad. A prescription is never the one to move, stop or delay (`0015_own_products`). |
 | One thing after each scan, picked by fixed rules | It names an action, never a flaw, and comes from the user’s list, setting and dates, never the photos. A product is only suggested when adding it wouldn’t trigger one of Mirror’s own warnings. A card is offered once (`0016_tip_cards`). |
 | A verdict is about the advice, never the person | Works, Small evidence, Quick fix, Skip or Doctor first. A model may explain a card, never write one or change its verdict. |

@@ -62,8 +62,8 @@ export default function GlassesPage() {
   return (
     <div className="app-shell">
       <div className="container">
-        <Link href="/you" className="muted">
-          ‹ You
+        <Link href="/look" className="muted">
+          ‹ Your look
         </Link>
         <h1>Glasses</h1>
         <GlassesContent />

@@ -45,6 +45,16 @@ const shown = (settings, { inUse = [], sensitive = false } = {}) =>
   );
 const set = (effort, helps_with = null) => ({ effort, helps_with });
 
+test("a picked haircut brings its styling at any setting, and nothing else", () => {
+  const hair = (stylesHair) =>
+    routineFor(STEPS, "hair", "wavy", false, GENTLE_START, new Set(), stylesHair)
+      .shown.map((s) => s.id);
+  assert.deepEqual(hair(false), []);
+  assert.deepEqual(hair(true), ["clay"]);
+  const skin = routineFor(STEPS, "skin", "oily", false, GENTLE_START, new Set(), true);
+  assert.deepEqual(skin.shown.map((s) => s.id), ["cleanser", "sunscreen"]);
+});
+
 test("everyone starts with the basics only", () => {
   assert.deepEqual(shown(GENTLE_START), ["cleanser", "sunscreen"]);
 });

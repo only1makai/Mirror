@@ -14,6 +14,8 @@ const NOT_SIGNED_IN: Result = { ok: false, error: "You are not signed in." };
 function done(error: { message: string } | null): Result {
   if (error) return { ok: false, error: error.message };
   revalidatePath("/");
+  revalidatePath("/look");
+  revalidatePath("/you");
   revalidatePath("/you/hair");
   revalidatePath("/you/beard");
   revalidatePath("/you/glasses");

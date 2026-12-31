@@ -182,6 +182,13 @@ These protect what's shipped before anything new gets built on top.
   - No photo is read and no shade is picked or stored. The fourth "smile" photo is still the owner's call (Q7).
   - Needs migration `0019`, after `0016`.
 
+- [x] **3.15 You as a dashboard, and a Your look tab** (owner request, 2026-12-31)
+  - You fits everything on short lines that open to the full advice: what you use, what comes from Your look, and the routine. Two columns on a laptop. Warnings show without opening anything.
+  - Your look is its own tab. The haircut and facial hair you go with show in the routine with their upkeep, and a cut that takes styling brings its styling steps at any setting.
+  - On a lower setting without such a cut, the hair card names the styling steps and has a button to show them.
+  - Migration `0021` only fixes one tip's wording. The app works without it.
+  - Not built: ticking off trims or haircuts on Today.
+
 ---
 
 ## Phase 4 — Correlate (PRD §5)

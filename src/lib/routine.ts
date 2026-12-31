@@ -190,12 +190,17 @@ function stepsFor(
   });
 }
 
+// Hair care is in Simple, so what Extra adds for hair is styling.
+export const isStyling = (s: RoutineStep) =>
+  s.area === "hair" && s.shown_at === "extra";
+
 const level = (e: Effort) => EFFORTS.findIndex((x) => x.value === e);
 
 // Steps for one area and type, in order of use, split into the ones this
 // setting shows and general advice, which is the same at every setting.
 // Anything already in use always shows: a lower setting stops suggesting, it
-// never takes away.
+// never takes away. The same goes for styling the haircut they picked on Your
+// look: that is their own ask, so it doesn't wait for Extra.
 export function routineFor(
   steps: RoutineStep[],
   area: RoutineArea,
@@ -203,6 +208,7 @@ export function routineFor(
   isSensitive: boolean,
   settings: RoutineSettings,
   inUse: ReadonlySet<string>,
+  stylesHair = false,
 ): { shown: RoutineStep[]; advice: RoutineStep[] } {
   const mine = stepsFor(steps, area, typeId, isSensitive);
   // An answer given for one skin type may have no treatment for another.
@@ -216,6 +222,7 @@ export function routineFor(
       (s) =>
         !isAdvice(s) &&
         ((s.product_category && inUse.has(s.product_category)) ||
+          (stylesHair && isStyling(s)) ||
           (level(s.shown_at) <= level(settings.effort) &&
             (!s.helps_with || s.helps_with === help))),
     ),
