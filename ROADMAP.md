@@ -139,7 +139,7 @@ These protect what's shipped before anything new gets built on top.
   - Adding a product warns when it's too close to the event to try something new, and says when its judging date falls after the event. It never blocks an add.
   - After the day, Mirror looks back at days checked in, steps ticked and what you kept, then offers Stay Ready. It never says how you looked.
   - Needs migration `0011`, after `0007`.
-  - Not built: the before and after photo on the look back. It belongs to the plan's step 6; until then it links to Progress.
+  - The before and after photos on the look back came later, with 4.0.
 
 - [x] **3.11 A gentle start, and a setting that adds steps** (step 2 of the owner's revised plan, 2026-12-28)
   - Everyone starts on Simple: cleanser, moisturizer, sunscreen and washing your hair. Standard adds one treatment for the thing the user asks for help with. Extra adds hair styling, a cold cloth, gua sha and tidying brows.
@@ -149,11 +149,51 @@ These protect what's shipped before anything new gets built on top.
   - Needs migration `0012`, after `0007` and `0011`.
   - Not built: asking about age, pregnancy, allergies or skin conditions. The acne gel's own warning still shows before it is added. How teens are handled is the owner's call (Q16).
 
+- [x] **3.12 Face shape scan** (step 3 of the owner's revised plan, 2026-12-28)
+  - Five hands-free front photos from a few steps back, then the user checks three dots and can change the answer. It says which shape, or which two it falls between, and shows plain proportions.
+  - Everything runs on the phone. No photo is uploaded and no Claude key is needed. Round or square is asked, because photos read the jaw corner badly.
+  - Needs migration `0014`.
+  - Owner step: the plan's own test, that you and three friends each get the same shape on two different days.
+  - Not built: side-profile advice. The exception in Q14 covers face shape only.
+- [x] **3.12 Start from what you own** (step 3 of the owner's revised plan, 2026-12-28)
+  - What you own, on the You tab: type a product's name and Mirror guesses what it is, then shows your morning and night in order and says what to rinse off and what to leave on.
+  - It points out clashes, each with a one-tap fix: two strong products, a scrub on top of one, a retinoid in the morning, sunscreen at night, or two products doing the same job.
+  - It names one missing basic, and checks what you own before suggesting you buy anything.
+  - Products you own but don't use stay off Today. Mirror says why one should wait, and never blocks starting it. A prescription is never the one to move, stop or delay.
+  - Needs migration `0015`, after `0012`.
+  - Not built: reading product photos and barcodes (needs the Claude key), and saying whether a product's ingredients fit your skin.
+- [x] **3.13 Tip cards and One thing this week** (step 4 of the owner's revised plan, 2026-12-28)
+  - Every tip on Today comes from a card with a verdict, the evidence, how long it takes, what to watch for, a source and the day it was checked. The database refuses a card without them. All of them are listed on All tips.
+  - After each scan, Today suggests one change: a missing basic, the treatment the user asked for, or a habit. "I'll do it" keeps it for the week, and "Show another" moves on. It never looks at the photos.
+  - It suggests nothing new for skin while another product is being judged, after a rough week, or close to an event.
+  - Needs migration `0016`, after `0013`.
+  - Still open: the older tips on Your look and in the routines have a source and a basis, but no risk line, verdict or checked date yet.
+- [x] **3.14 Spot check, without AI** (step 5 of the owner's revised plan, 2026-12-28)
+  - For one pimple: a few taps, then what to do tonight, about how long it could last, how to avoid a mark, and what's new on the skin lately. On Scan, and on Today after a "Worse" tap.
+  - Fever, spreading, near the eye or not healing only ever leads to a doctor. Deep or painful always shows the dermatologist first.
+  - It swaps the acne gel for "leave it alone" with sensitive skin or another acne treatment in use, and warns about a first try close to an event.
+  - Asking for a reminder saves the spot. Today asks a week later, once more at four weeks if it's still there, and never again.
+  - Needs migration `0017`, after `0013`.
+  - Not built: the close-up photo and its reading, which need the Claude key and their own small count inside the monthly limit.
+
+- [x] **3.14 Teeth tips** (last step of the owner's revised plan, 2026-12-28)
+  - Eight whitening cards under Your look, off until the user turns them on. They never show on Today or All tips, and the database refuses one that tries.
+  - Same cards as 3.13: a verdict, the evidence, what to watch for, a source and a checked date. A dentist comes first.
+  - No photo is read and no shade is picked or stored. The fourth "smile" photo is still the owner's call (Q7).
+  - Needs migration `0019`, after `0016`.
+
 ---
 
 ## Phase 4 — Correlate (PRD §5)
 
 Observations, never causal claims. Hard rule: no association is shown unless there are at least 4 weeks of data on both sides of the change, and the feature stays hidden until 8 weeks of log data exist.
+
+- [x] **4.0 "Is this working?"** (step 6 of the owner's revised plan, 2026-12-28)
+  - Under Progress, each product shows the last photos from before it started next to the latest ones, what to look for, and which other products came or went in between. Today asks about one product when its date arrives. The user answers yes, can't tell or no; Mirror never answers for them.
+  - Skin taps are counted for the four weeks before and the latest four, and show only with about four check-ins a week on both sides. Routine ticks show how often it was used. The owner said yes to using both (Q13).
+  - The look back after a goal shows the before and after photos, which 3.10 left out.
+  - Needs migration `0018`, after `0007`.
+  - Covers the before-and-after half of 4.1 and 4.2. Shine against sleep is not built, because the check-in no longer asks about either.
 
 - [ ] **4.1 Correlate data layer**
   - Pure functions (no UI) that take logs, adherence and stack items and return candidate observations: metric change before vs. after a product start; shine reports vs. prior-night sleep under 6 hours.
@@ -207,6 +247,8 @@ Do not start these. They need a decision recorded here first (see Q7, Q8).
 - **Q11. Supabase auto-pause.** Accept the free-tier pause (owner resumes manually), add a keep-alive ping, or upgrade?
 - **Q12. Vision model.** `VISION_MODEL` is pinned and the call uses a beta header (`server-side-fallback-2026-07-01`). Keep as is, or move to a cheaper model / drop the beta?
 - **Q13. What Correlate compares.** 4.1 was written around breakout counts and sleep, which the check-in no longer collects. Use skin taps and routine ticks instead, or bring one of those questions back?
+- **Q14. Measuring faces.** May the face shape scan and side-profile advice measure proportions, as a narrow exception to the no-ratios rule? Answered by the owner, 2026-12-28: yes for face shape, as plain proportions and never a rating of looks. Built as 3.12. Side-profile advice stays out.
+- **Q13. What Correlate compares.** 4.1 was written around breakout counts and sleep, which the check-in no longer collects. Use skin taps and routine ticks instead, or bring one of those questions back? Answered by the owner, 2026-12-29: use skin taps and routine ticks. Built as 4.0.
 - **Q14. Measuring faces.** May the face shape scan and side-profile advice measure proportions, as a narrow exception to the no-ratios rule? Until answered, both stay out.
 - **Q15. Routine effort.** Should the user choose how many routine steps they get, or is it the same for everyone? Answered by the owner, 2026-12-28: everyone starts gentle, with a setting that adds steps. Built as 3.11.
 - **Q16. Teens.** Should Mirror ask for age, and keep teens on Simple plus basic acne care? Until answered, it doesn't ask and every setting is open to everyone.

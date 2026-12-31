@@ -28,6 +28,7 @@ export default function RoutineSection({
   steps: RoutineStep[];
   kinds: (Product | Habit)[];
   active: RoutineItem[];
+  shelf: RoutineItem[];
   event: UpcomingEvent | null;
   today: string;
 }) {

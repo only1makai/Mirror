@@ -21,14 +21,33 @@ export type Product = {
   is_habit: false;
   // Still fine to start in the last weeks before an event; see goal.ts.
   ok_before_event: boolean;
+  // Can irritate, more so next to another one.
+  is_strong: boolean;
+  is_scrub: boolean;
+  night_only: boolean;
+  // The doctor's schedule stands: no judging date, and no advice to change it.
+  is_prescription: boolean;
+  name_words: string[];
+} & HowToUse;
+
+// When a kind is used and in what order (0015_own_products.sql).
+type HowToUse = {
+  use_when: Schedule | null;
+  use_order: number | null;
+  rinse_off: boolean | null;
+  fills: Basic[];
 };
+
+// The steps everyone starts with. Any cleanser counts as having a cleanser.
+export type Basic = "cleanser" | "moisturizer" | "sunscreen";
 
 // A quick fix, like a cold cloth. It wears off the same day, so it has no date
 // to be judged on and can't blur what a product did.
 export type Habit = Pick<
   Product,
   "category" | "name" | "safety_warning" | "never_wait" | "ok_before_event"
-> & { is_habit: true; area: null };
+> &
+  HowToUse & { is_habit: true; area: null };
 
 // How many steps the user wants. Adds steps, never stronger ones.
 export const EFFORTS = [
@@ -84,7 +103,7 @@ export type RoutineStep = {
 export type TypeOption = { id: string; display_name: string };
 
 export const PRODUCT_COLUMNS =
-  "category, name, examples, area, safety_warning, judge_after_weeks, judge_by, judge_basis, never_wait, ok_before_event, is_habit";
+  "category, name, examples, area, safety_warning, judge_after_weeks, judge_by, judge_basis, never_wait, ok_before_event, is_habit, use_when, use_order, rinse_off, fills, is_strong, is_scrub, night_only, is_prescription, name_words";
 
 // Joined through stack_items.product_category.
 export const WITH_PRODUCT = `product:reference_products(${PRODUCT_COLUMNS})`;
@@ -115,11 +134,12 @@ export function withStartDay<
 const UNKNOWN_PRODUCT_WEEKS = 12;
 
 // The first day it is fair to say whether a product is working. Null for a
-// habit, which has nothing to wait for.
+// habit, which has nothing to wait for, and for a prescription, which is for the
+// doctor to judge.
 export function judgeOn(
   item: Pick<RoutineItem, "counted_from" | "product">,
 ): string | null {
-  if (item.product?.is_habit) return null;
+  if (item.product?.is_habit || item.product?.is_prescription) return null;
   return addDays(
     item.counted_from,
     (item.product?.judge_after_weeks ?? UNKNOWN_PRODUCT_WEEKS) * 7,
@@ -216,22 +236,41 @@ export function helpFor(
   );
 }
 
+// Kinds with a treatment step, plus the strong ones people own already.
+export function isTreatment(
+  steps: RoutineStep[],
+  product: Product | Habit | null,
+): boolean {
+  if (!product || product.is_habit) return false;
+  return (
+    product.is_strong ||
+    steps.some((s) => s.helps_with && s.product_category === product.category)
+  );
+}
+
 // The treatment already in use that a new one would be stacked on, if any.
 export function treatmentInUse(
   steps: RoutineStep[],
-  adding: RoutineStep,
+  adding: Product | Habit | null,
   active: RoutineItem[],
 ): RoutineItem | null {
-  if (!adding.helps_with || !adding.product_category) return null;
-  const treatments = new Set(
-    steps.filter((s) => s.helps_with).map((s) => s.product_category),
-  );
+  if (!isTreatment(steps, adding)) return null;
   return (
     active.find(
       (i) =>
-        i.product &&
-        i.product.category !== adding.product_category &&
-        treatments.has(i.product.category),
+        i.product?.category !== adding!.category &&
+        isTreatment(steps, i.product),
     ) ?? null
+  );
+}
+
+// The first of these that covers the same basic step as this kind.
+export function covering<T extends { product: Product | Habit | null }>(
+  items: T[],
+  kind: Product | Habit | null | undefined,
+): T | null {
+  return (
+    items.find((i) => kind?.fills.some((b) => i.product?.fills.includes(b))) ??
+    null
   );
 }

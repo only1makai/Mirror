@@ -22,6 +22,14 @@ const nextConfig = {
           },
         ],
       },
+      {
+        // The face shape scan's engine and model, about 7 MB to download. Their
+        // addresses carry a version, so a browser can keep them.
+        source: "/face/:path*",
+        headers: [
+          { key: "Cache-Control", value: "public, max-age=31536000, immutable" },
+        ],
+      },
     ];
   },
 };

@@ -1,5 +1,6 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
+import { currentFaceShapes, type ShapeScan } from "./face-shape";
 import type {
   Advice,
   Answers,
@@ -34,34 +35,11 @@ type Reading = {
   hair_type_id: string | null;
 };
 
-// The user's own word beats a photo's. A shape corrected on the hair card
-// stays until they correct it again or choose a shape by hand on a later scan;
-// a shape a later scan only suggested never undoes it.
-function currentFaceShapes(
-  profile: HairProfile | null,
-  reading: Reading | null,
-): string[] {
-  const setAt = profile?.face_shape_set_at;
-  const chosenSince =
-    !!setAt &&
-    reading?.face_shape_source === "manual" &&
-    !!reading.face_shape_primary_id &&
-    Date.parse(reading.created_at) > Date.parse(setAt);
-
-  if (setAt && !chosenSince) {
-    return profile!.face_shape_id ? [profile!.face_shape_id] : [];
-  }
-  return [
-    reading?.face_shape_primary_id,
-    reading?.face_shape_secondary_id,
-  ].filter((id) => id != null);
-}
-
 // Everything the You tab knows about hair and face shape, read once.
 export async function loadHair() {
   const supabase = await createClient();
 
-  const [profile, reading, haircuts, cuts, advice, faceShapes, hairTypes] =
+  const [profile, reading, haircuts, cuts, advice, faceShapes, hairTypes, scan] =
     await Promise.all([
       supabase.from("hair_profiles").select("*").maybeSingle(),
       supabase
@@ -88,19 +66,26 @@ export async function loadHair() {
         .from("reference_hair_types")
         .select("id, display_name")
         .order("id"),
+      supabase
+        .from("face_shape_scans")
+        .select("saved_at, face_shape_primary_id, face_shape_secondary_id")
+        .order("scanned_on", { ascending: false })
+        .limit(1)
+        .maybeSingle(),
     ]);
 
   const p = profile.data as HairProfile | null;
   const r = reading.data as Reading | null;
-  const shapes = currentFaceShapes(p, r);
+  const shapes = currentFaceShapes(p, r, scan.data as ShapeScan | null);
 
   return {
     error:
-      [profile, reading, haircuts, cuts, advice, faceShapes, hairTypes].find(
+      [profile, reading, haircuts, cuts, advice, faceShapes, hairTypes, scan].find(
         (q) => q.error,
       )?.error ?? null,
     profile: p,
     hasReading: !!r,
+    hasShapeScan: !!scan.data,
     hairTypeId: p?.hair_type_id ?? r?.hair_type_id ?? null,
     faceShapeIds: shapes,
     answers: p && toAnswers(p, shapes),

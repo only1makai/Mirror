@@ -37,6 +37,16 @@ export function formatShortDay(day: string): string {
   }).format(new Date(`${day}T12:00:00Z`));
 }
 
+// With the year, for a date that may be from a while ago: "Dec 28, 2026".
+export function formatDate(day: string): string {
+  return new Intl.DateTimeFormat("en-US", {
+    timeZone: "UTC",
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  }).format(new Date(`${day}T12:00:00Z`));
+}
+
 export function formatDay(day: string): string {
   return new Intl.DateTimeFormat("en-US", {
     timeZone: "UTC",

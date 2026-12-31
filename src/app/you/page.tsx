@@ -14,6 +14,7 @@ import {
   type RoutineStep,
   type TypeOption,
 } from "@/lib/routine";
+import { lastFullSession } from "@/lib/photo-week";
 import { userTimeZone } from "@/lib/time-zone";
 import RoutineSection from "./RoutineSection";
 import StackManager, { type ListedItem } from "./StackManager";
@@ -33,6 +34,7 @@ const LOOK_CARDS = [
   { href: "/you/beard", label: "Facial hair" },
   { href: "/you/brows", label: "Brows and lashes" },
   { href: "/you/glasses", label: "Glasses" },
+  { href: "/you/teeth", label: "Teeth (optional)" },
 ];
 
 export default async function YouPage() {
@@ -51,6 +53,7 @@ export default async function YouPage() {
     hairTypes,
     current,
     settings,
+    lastScan,
   ] = await Promise.all([
     supabase
       .from("stack_items")
@@ -79,8 +82,13 @@ export default async function YouPage() {
       .from("routine_settings")
       .select("effort, helps_with")
       .maybeSingle(),
+    lastFullSession(),
   ]);
 
+  // Saving a scan lands here, and the pick it brings is on Today.
+  const scannedToday =
+    !!lastScan.session &&
+    dayIn(zone, new Date(lastScan.session.captured_at)) === today;
   const routineError =
     steps.error ??
     products.error ??
@@ -93,13 +101,14 @@ export default async function YouPage() {
     (stack.data ?? []) as unknown as Omit<ListedItem, "counted_from">[],
     zone,
   );
-  const active = items.filter((i) => !i.ended_at);
+  const active = items.filter((i) => !i.ended_at && !i.on_shelf);
+  const shelf = items.filter((i) => !i.ended_at && i.on_shelf);
   const allKinds = (products.data ?? []) as (Product | Habit)[];
   const kinds = allKinds.filter((k): k is Product => !k.is_habit);
   const reading = latest.data as LatestReading | null;
   const aboutError = hair.error ?? latest.error;
   const facts =
-    hair.hasReading || hair.profile
+    hair.hasReading || hair.profile || hair.hasShapeScan
       ? [
           {
             label: "Face shape",
@@ -120,7 +129,16 @@ export default async function YouPage() {
     <div className="app-shell">
       <div className="container">
         <h1>You</h1>
-        <LoadError error={stack.error ?? aboutError ?? routineError} />
+        <LoadError
+          error={stack.error ?? aboutError ?? routineError ?? lastScan.error}
+        />
+
+        {scannedToday && (
+          <Link href="/" className="card link-row">
+            See your one thing this week
+            <span aria-hidden="true">›</span>
+          </Link>
+        )}
 
         {!aboutError && (
           <>
@@ -136,12 +154,16 @@ export default async function YouPage() {
               ) : (
                 <p className="muted" style={{ margin: 0 }}>
                   Your face shape, hair type and skin type show up here once you
-                  save them after a <Link href="/capture">scan</Link>.
+                  save them after your <Link href="/capture">weekly photos</Link>.
                 </p>
               )}
             </div>
 
             <h2>Your look</h2>
+            <Link href="/you/shape" className="card link-row">
+              {hair.hasShapeScan ? "Scan your face shape again" : "Find your face shape"}
+              <span aria-hidden="true">›</span>
+            </Link>
             <Link href="/you/hair" className="card link-row">
               {hair.profile ? "Cuts for your hair" : "Find cuts for your hair"}
               <span aria-hidden="true">›</span>
@@ -170,6 +192,19 @@ export default async function YouPage() {
               Change one thing at a time, so you can tell what worked.
               Sunscreen is the exception: start it any time.
             </p>
+            <Link href="/you/shelf" className="card link-row">
+              <span>
+                {active.length + shelf.length > 0
+                  ? "Your mornings and nights"
+                  : "Start with what you own"}
+                <span className="muted tick-note">
+                  {active.length + shelf.length > 0
+                    ? "What goes on when, in order, and what’s missing."
+                    : "Add what’s on your shelf before you buy anything."}
+                </span>
+              </span>
+              <span aria-hidden="true">›</span>
+            </Link>
             <RoutineSection
               saved={(settings.data as RoutineSettings | null) ?? GENTLE_START}
               areas={[
@@ -188,6 +223,7 @@ export default async function YouPage() {
               steps={(steps.data ?? []) as RoutineStep[]}
               kinds={allKinds}
               active={active}
+              shelf={shelf}
               event={event}
               today={today}
             />
@@ -197,7 +233,7 @@ export default async function YouPage() {
         {!stack.error && (
           <StackManager
             active={active}
-            ended={items.filter((i) => i.ended_at)}
+            ended={items.filter((i) => i.ended_at && !i.on_shelf)}
             products={kinds}
             event={event}
             today={today}

@@ -348,11 +348,47 @@ label {
 .effort legend + * {
   clear: both;
 }
+.one-thing-line {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+}
 .routine-more summary {
   padding: 14px 0;
   font-size: 15px;
   line-height: 1.4;
   cursor: pointer;
+}
+
+/* You: what you own */
+.in-order {
+  padding-left: 40px;
+}
+.in-order li {
+  padding: 8px 0;
+  font-size: 15px;
+}
+
+/* Tip cards */
+.tip-alone {
+  padding: 0;
+  border: none;
+}
+.tip-date {
+  display: block;
+}
+.tip-more summary {
+  padding: 12px 0;
+  font-size: 13px;
+}
+
+/* Spot check */
+.spot-more summary {
+  padding: 12px 0;
+  cursor: pointer;
+}
+.spot-list {
+  padding: 0 16px;
 }
 
 /* Capture */
@@ -410,6 +446,44 @@ label {
   from {
     opacity: 1;
   }
+}
+/* Face shape scan. The words have to be read from about 5 feet away. */
+.timer-count .scan-say {
+  font-size: 32px;
+  line-height: 1.15;
+}
+.scan-lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  stroke: rgba(255, 255, 255, 0.75);
+  stroke-width: 2;
+  pointer-events: none;
+}
+/* 48px to grab, with a small ring so the face under it stays visible. */
+.scan-dot {
+  position: absolute;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  background: none;
+  transform: translate(-50%, -50%);
+  touch-action: none;
+  cursor: grab;
+}
+.scan-dot::after {
+  content: "";
+  position: absolute;
+  inset: 15px;
+  border-radius: 50%;
+  border: 3px solid var(--accent);
+  background: rgba(0, 0, 0, 0.35);
+  box-shadow: 0 0 0 1px #000;
+}
+.scan-dot:focus-visible::after {
+  box-shadow: 0 0 0 3px #fff;
 }
 .angle-tabs {
   display: flex;
@@ -505,6 +579,42 @@ label {
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+
+.dated-photo {
+  margin: 0;
+  font-size: 14px;
+}
+.dated-photo figcaption {
+  padding: 6px 2px 0;
+}
+.inline-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 14px;
+}
+.day-counts {
+  width: 100%;
+  margin-top: 14px;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.day-counts caption {
+  padding-bottom: 4px;
+  text-align: left;
+  font-weight: 600;
+}
+.day-counts th,
+.day-counts td {
+  padding: 8px 8px 8px 0;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  font-weight: 400;
+}
+.day-counts thead th {
+  color: var(--muted);
+  font-size: 13px;
 }
 
 /* A row of choices, one picked */

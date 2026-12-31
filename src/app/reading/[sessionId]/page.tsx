@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { READING_MODEL_VERSION } from "@/lib/anthropic";
+import { loadHair } from "@/lib/hair/load";
 import { loadVocabularies } from "@/lib/vision/reference";
 import LoadError from "@/components/LoadError";
 import TabBar from "@/components/TabBar";
@@ -55,11 +56,17 @@ export default async function ReadingPage({
     .limit(1);
   if (existingError) throw new Error(existingError.message);
 
+  // Someone who has already settled their face shape shouldn't be asked for it
+  // every week. If this fails, the form asks as usual.
+  const hair = await loadHair();
+  const knownShapes = hair.error ? [] : hair.faceShapeIds;
+
   return (
     <div className="app-shell">
       <ReadingForm
         sessionId={sessionId}
         vocab={vocab}
+        knownShapes={knownShapes}
         alreadyRead={existing.length > 0}
         currentModelVersion={READING_MODEL_VERSION}
       />

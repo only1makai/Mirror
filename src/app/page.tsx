@@ -4,6 +4,8 @@ import { createClient } from "@/lib/supabase/server";
 import TabBar from "@/components/TabBar";
 import LoadError from "@/components/LoadError";
 import CheckIn from "./CheckIn";
+import OneThingCard from "./OneThingCard";
+import TipDetails from "@/components/TipDetails";
 import GoalForm from "./goal/GoalForm";
 import { addDays, dayIn, daysBetween, formatDay } from "@/lib/day";
 import { hasDate, inText, planFor, timeLeft, titleOf, type Goal } from "@/lib/goal";
@@ -12,14 +14,15 @@ import { userTimeZone } from "@/lib/time-zone";
 import { DAYS_BETWEEN_PHOTOS, lastFullSession } from "@/lib/photo-week";
 import { isDue } from "@/lib/hair/ask";
 import { isTrialDue } from "@/lib/look/ask";
-import { tipFor } from "@/lib/tips";
-import {
-  WITH_PRODUCT,
-  tooEarlyUntil,
-  withStartDay,
-  type RoutineItem,
-} from "@/lib/routine";
-import { type Log, type StackItem } from "@/lib/types";
+import { oneThing } from "@/lib/one-thing";
+import { isSpotDue, type Spot } from "@/lib/spot";
+import { tipFor } from "@/lib/tip-cards";
+import { loadCards, loadForOneThing } from "@/lib/tip-cards-load";
+import { askAbout } from "@/lib/working";
+import { TRACKED_COLUMNS, asTracked } from "@/lib/working-load";
+import { tooEarlyUntil } from "@/lib/routine";
+import { inOrder } from "@/lib/owned";
+import { type Log } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
@@ -59,7 +62,17 @@ async function TodayContent() {
   const zone = await userTimeZone();
   const today = dayIn(zone);
 
-  const [week, stack, lastSession, haircut, beard, current] = await Promise.all([
+  const [
+    week,
+    stack,
+    lastSession,
+    haircut,
+    beard,
+    current,
+    tips,
+    forOneThing,
+    spot,
+  ] = await Promise.all([
     supabase
       .from("logs")
       .select("*")
@@ -67,10 +80,9 @@ async function TodayContent() {
       .lte("date", today),
     supabase
       .from("stack_items")
-      .select(
-        `id, product_name, schedule, started_at, created_at, ${WITH_PRODUCT}`,
-      )
+      .select(TRACKED_COLUMNS)
       .is("ended_at", null)
+      .eq("on_shelf", false)
       .order("created_at", { ascending: true }),
     lastFullSession(),
     supabase
@@ -88,6 +100,16 @@ async function TodayContent() {
       .limit(1)
       .maybeSingle(),
     loadGoal(),
+    loadCards(),
+    loadForOneThing(),
+    // The next one to ask about.
+    supabase
+      .from("spot_checks")
+      .select("ask_on, outcome")
+      .is("outcome", null)
+      .order("ask_on")
+      .limit(1)
+      .maybeSingle(),
   ]);
 
   const logs = (week.data ?? []) as Log[];
@@ -103,8 +125,36 @@ async function TodayContent() {
   // A check-in drawn from a failed load would look unticked, and the next tap
   // would save it that way. Show the error on its own instead.
   const checkInError = week.error ?? stack.error ?? ticks.error;
-  const tip = tipFor(today);
-  const captured = lastSession.session?.captured_at;
+  const items = asTracked(stack.data, zone);
+  const toJudge = askAbout(items, today);
+
+  const scan = lastSession.session;
+  const scannedOn = scan && dayIn(zone, new Date(scan.captured_at));
+  const sinceScan = scannedOn ? daysBetween(scannedOn, today) : null;
+  // One per scan, until the next one is due. Picking from a half-loaded page
+  // could suggest something the user already does.
+  const thisWeek =
+    scan &&
+    scannedOn &&
+    sinceScan! < DAYS_BETWEEN_PHOTOS &&
+    !(checkInError ?? current.error ?? tips.error ?? forOneThing.error)
+      ? oneThing({
+          ...forOneThing,
+          sessionId: scan.id,
+          scannedOn,
+          today,
+          cards: tips.cards,
+          items,
+          goal: current.goal,
+          checkInDays: logs.length,
+          worseDays: logs.filter((l) => l.skin_change === "worse").length,
+        })
+      : null;
+  const tip = tipFor(
+    tips.cards,
+    today,
+    thisWeek && "card" in thisWeek ? thisWeek.card.id : undefined,
+  );
 
   return (
     <>
@@ -119,7 +169,10 @@ async function TodayContent() {
           current.error ??
           lastSession.error ??
           haircut.error ??
-          beard.error
+          beard.error ??
+          tips.error ??
+          forOneThing.error ??
+          spot.error
         }
       />
 
@@ -141,14 +194,7 @@ async function TodayContent() {
               r.taken as boolean,
             ]),
           )}
-          items={withStartDay(
-            (stack.data ?? []) as unknown as (Omit<
-              RoutineItem,
-              "counted_from"
-            > &
-              Pick<StackItem, "started_at" | "created_at">)[],
-            zone,
-          ).map((i) => ({
+          items={inOrder(items).map((i) => ({
             id: i.id,
             product_name: i.product_name,
             schedule: i.schedule,
@@ -159,25 +205,39 @@ async function TodayContent() {
         />
       )}
 
-      <div className="card">
-        <h2 className="card-title">Today’s tip</h2>
-        <p style={{ margin: "0 0 8px", fontSize: 15, lineHeight: 1.5 }}>
-          {tip.text}
-        </p>
-        <a
-          className="muted"
-          href={tip.href}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          {tip.basis}
-        </a>
-      </div>
+      {scan && thisWeek && (
+        <OneThingCard week={thisWeek} sessionId={scan.id} />
+      )}
+
+      {tip && (
+        <div className="card">
+          <h2 className="card-title">Today’s tip</h2>
+          <div className="routine-step tip-alone">
+            <h3>{tip.title}</h3>
+            <TipDetails card={tip} />
+          </div>
+          <Link href="/tips" className="muted">
+            All tips ›
+          </Link>
+        </div>
+      )}
 
       {/* Someone who dropped a goal isn't asked again at the top of the page. */}
       {!current.error && current.asked && !current.goal && (
         <Link href="/goal" className="card link-row">
           Pick something to get ready for
+          <span aria-hidden="true">›</span>
+        </Link>
+      )}
+
+      {toJudge && (
+        <Link href={`/compare/working/${toJudge.id}`} className="card link-row">
+          <span>
+            Is {toJudge.product_name} working?
+            <span className="muted tick-note">
+              See your photos from before and now.
+            </span>
+          </span>
           <span aria-hidden="true">›</span>
         </Link>
       )}
@@ -196,11 +256,16 @@ async function TodayContent() {
         </Link>
       )}
 
+      {spot.data && isSpotDue(spot.data as Spot, today) && (
+        <Link href="/spot" className="card link-row">
+          How’s that spot doing?
+          <span aria-hidden="true">›</span>
+        </Link>
+      )}
+
       {!lastSession.error && (
         <Link href="/capture" className="card link-row">
-          {photosLine(
-            captured ? daysBetween(dayIn(zone, new Date(captured)), today) : null,
-          )}
+          {photosLine(sinceScan)}
           <span aria-hidden="true">›</span>
         </Link>
       )}

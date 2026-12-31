@@ -48,6 +48,17 @@ export async function loadTips(cards: LookTip["card"][]) {
   return { tips: (data ?? []) as LookTip[], error };
 }
 
+// Read apart from the rest of the row, so a problem here can't take the other
+// cards down with it.
+export async function loadTeethSwitch() {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("look_profiles")
+    .select("show_teeth")
+    .maybeSingle();
+  return { on: data?.show_teeth === true, error };
+}
+
 export async function loadLookProfile() {
   const supabase = await createClient();
   const { data, error } = await supabase

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { formatDay, formatShortDay } from "@/lib/day";
 import {
@@ -9,6 +10,7 @@ import {
   type Product,
   type RoutineItem,
 } from "@/lib/routine";
+import { VERDICT_SAID, canJudge, isReady } from "@/lib/working";
 import { SCHEDULE_LABEL, type StackItem } from "@/lib/types";
 import type { UpcomingEvent } from "@/lib/goal-load";
 import AddProduct, { KindOptions } from "./AddProduct";
@@ -71,12 +73,22 @@ export default function StackManager({
                     s.product?.name !== s.product_name &&
                       (s.product?.name ?? s.category),
                     s.schedule && SCHEDULE_LABEL[s.schedule],
-                    s.started_at && `since ${formatShortDay(s.started_at)}`,
+                    s.started_at && `since ${s.started_roughly ? "about " : ""}${formatShortDay(s.started_at)}`,
                   ]
                     .filter(Boolean)
                     .join(" · ")}
                 </div>
                 <JudgeDate item={s} today={today} />
+                {canJudge(s) && isReady(s, today) && (
+                  <Link
+                    href={`/compare/working/${s.id}`}
+                    className="inline-link"
+                  >
+                    {s.verdict
+                      ? `You said ${VERDICT_SAID[s.verdict]}`
+                      : "Is it working?"}
+                  </Link>
+                )}
                 {!s.product && (
                   <select
                     className="select"
@@ -150,6 +162,9 @@ export default function StackManager({
 function JudgeDate({ item, today }: { item: ListedItem; today: string }) {
   const { product } = item;
   const day = judgeOn(item);
+  if (product && !product.is_habit && product.is_prescription) {
+    return <div className="muted">Keep to the schedule your doctor gave you.</div>;
+  }
   if (!day || product?.is_habit) {
     return <div className="muted">A quick fix, so there’s nothing to judge.</div>;
   }

@@ -34,8 +34,8 @@ async function GlassesContent() {
   return (
     <>
       <p className="muted" style={{ marginTop: 0 }}>
-        Fit comes first. Mirror doesn’t measure your face, so check these in a
-        real mirror with the frame on.
+        Fit comes first. A photo has no scale, so Mirror can’t size a frame for
+        you. Check these in a real mirror with the frame on.
       </p>
       <ProblemQuestion current={problems} />
 

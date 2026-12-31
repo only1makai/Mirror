@@ -7,7 +7,12 @@ import LoadError from "@/components/LoadError";
 
 export const dynamic = "force-dynamic";
 
-export default async function ComparePage() {
+export default async function ComparePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ a?: string; b?: string }>;
+}) {
+  const { a, b } = await searchParams;
   const supabase = await createClient();
 
   const { data: sessions, error: queryError } = await supabase
@@ -42,7 +47,10 @@ export default async function ComparePage() {
       )}
       {/* With nothing loaded it would say there are no sessions, or that a
           photo was never taken. */}
-      {!sessionsError && <CompareView sessions={views} />}
+      {!sessionsError && (
+        // A new pair in the address starts the page over on that pair.
+        <CompareView key={`${a} ${b}`} sessions={views} first={a} second={b} />
+      )}
       <TabBar />
     </div>
   );
