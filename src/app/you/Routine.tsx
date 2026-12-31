@@ -1,9 +1,11 @@
 "use client";
 
 import { useId, useState } from "react";
+import Link from "next/link";
 import { tooCloseToStart } from "@/lib/goal";
 import {
   HELP_LABEL,
+  covering,
   helpFor,
   routineFor,
   treatmentInUse,
@@ -28,6 +30,7 @@ export default function Routine({
   steps,
   kinds,
   active,
+  shelf,
   event,
   today,
   settings,
@@ -40,6 +43,8 @@ export default function Routine({
   steps: RoutineStep[];
   kinds: (Product | Habit)[];
   active: RoutineItem[];
+  // Owned but not started.
+  shelf: RoutineItem[];
   event: UpcomingEvent | null;
   today: string;
   settings: RoutineSettings;
@@ -133,11 +138,18 @@ export default function Routine({
 
       {routine?.shown.map((s) => {
         const kind = kinds.find((k) => k.category === s.product_category);
+        // Any cleanser covers the cleanser step, not just the kind named here.
+        const covered = covering(active, kind);
         const inUse =
-          !!s.product_category && inUseKinds.has(s.product_category);
+          !!covered ||
+          (!!s.product_category && inUseKinds.has(s.product_category));
+        const owned = inUse
+          ? null
+          : (shelf.find((i) => i.product?.category === kind?.category) ??
+            covering(shelf, kind));
         const later =
           !!kind && !!event && tooCloseToStart(kind, today, event.on);
-        const other = treatmentInUse(steps, s, active);
+        const other = treatmentInUse(steps, kind ?? null, active);
         return (
           <div key={s.id} className="routine-step">
             <div className="routine-head">
@@ -151,6 +163,7 @@ export default function Routine({
                 <AddHabit habit={kind} schedule={s.schedule} />
               ) : (
                 kind &&
+                !owned &&
                 adding !== s.id && (
                   <button
                     type="button"
@@ -164,6 +177,15 @@ export default function Routine({
               )}
             </div>
             <p>{s.body}</p>
+            {covered && (
+              <p className="muted">You use {covered.product_name}.</p>
+            )}
+            {owned && (
+              <p className="muted">
+                You already have {owned.product_name}.{" "}
+                <Link href="/you/shelf">Start it from what you own</Link>
+              </p>
+            )}
             {!inUse && adding !== s.id && (later || other) && (
               <p className="hold-note">
                 {later
@@ -171,7 +193,7 @@ export default function Routine({
                   : `You already use ${other!.product_name}. Use one treatment at a time.`}
               </p>
             )}
-            {kind && !kind.is_habit && (
+            {kind && !kind.is_habit && !covered && !owned && (
               <p className="muted">For example: {kind.examples}.</p>
             )}
             <Source step={s} />

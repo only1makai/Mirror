@@ -44,6 +44,7 @@ async function GoalContent() {
         `id, product_name, schedule, started_at, created_at, ${WITH_PRODUCT}`,
       )
       .is("ended_at", null)
+      .eq("on_shelf", false)
       .order("created_at", { ascending: true }),
     supabase
       .from("haircuts")

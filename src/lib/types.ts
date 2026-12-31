@@ -67,6 +67,10 @@ export type StackItem = {
   schedule: Schedule | null;
   // One of reference_products' kinds, or null for anything else the user typed.
   product_category: string | null;
+  // Owned but not in use (0015_own_products.sql).
+  on_shelf: boolean;
+  // started_at was worked out from an answer like "1 to 3 months".
+  started_roughly: boolean;
   created_at: string;
 };
 
