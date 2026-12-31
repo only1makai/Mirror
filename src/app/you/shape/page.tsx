@@ -37,8 +37,8 @@ export default function ShapePage() {
   return (
     <div className="app-shell">
       <div className="container">
-        <Link href="/you" className="muted">
-          ‹ You
+        <Link href="/look" className="muted">
+          ‹ Your look
         </Link>
         <h1>Your face shape</h1>
         <ShapeContent />

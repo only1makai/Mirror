@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { formatDay, formatShortDay } from "@/lib/day";
@@ -14,6 +14,7 @@ import { VERDICT_SAID, canJudge, isReady } from "@/lib/working";
 import { SCHEDULE_LABEL, type StackItem } from "@/lib/types";
 import type { UpcomingEvent } from "@/lib/goal-load";
 import AddProduct, { KindOptions } from "./AddProduct";
+import FoldRow from "./FoldRow";
 import { endStackItem, setStackItemKind } from "./actions";
 
 export type ListedItem = StackItem & RoutineItem;
@@ -24,12 +25,15 @@ export default function StackManager({
   products,
   event,
   today,
+  children,
 }: {
   active: ListedItem[];
   ended: ListedItem[];
   products: Product[];
   event: UpcomingEvent | null;
   today: string;
+  // Shown first, under the heading.
+  children: ReactNode;
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -52,6 +56,7 @@ export default function StackManager({
   return (
     <>
       <h2>What you use</h2>
+      {children}
       {err && (
         <div className="banner danger" role="alert">
           {err}
@@ -65,55 +70,67 @@ export default function StackManager({
       ) : (
         <div className="card">
           {active.map((s) => (
-            <div key={s.id} className="list-item">
-              <div>
-                <div style={{ fontWeight: 600 }}>{s.product_name}</div>
-                <div className="muted">
-                  {[
-                    s.product?.name !== s.product_name &&
-                      (s.product?.name ?? s.category),
-                    s.schedule && SCHEDULE_LABEL[s.schedule],
-                    s.started_at && `since ${s.started_roughly ? "about " : ""}${formatShortDay(s.started_at)}`,
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")}
-                </div>
-                <JudgeDate item={s} today={today} />
-                {canJudge(s) && isReady(s, today) && (
-                  <Link
-                    href={`/compare/working/${s.id}`}
-                    className="inline-link"
-                  >
-                    {s.verdict
-                      ? `You said ${VERDICT_SAID[s.verdict]}`
-                      : "Is it working?"}
-                  </Link>
-                )}
-                {!s.product && (
-                  <select
-                    className="select"
-                    style={{ marginTop: 8 }}
-                    aria-label={`What is ${s.product_name}?`}
-                    value=""
-                    disabled={busy}
-                    onChange={(e) => {
-                      const kind = e.target.value;
-                      if (kind) run(() => setStackItemKind(s.id, kind));
-                    }}
-                  >
-                    <KindOptions products={products} />
-                  </select>
-                )}
-              </div>
+            <FoldRow
+              key={s.id}
+              title={s.product_name}
+              note={
+                <>
+                  <p className="muted">
+                    {[
+                      s.product?.name !== s.product_name &&
+                        (s.product?.name ?? s.category),
+                      s.schedule && SCHEDULE_LABEL[s.schedule],
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </p>
+                  <p className="muted">{judgeStatus(s, today)}</p>
+                  {canJudge(s) && isReady(s, today) && (
+                    <Link
+                      href={`/compare/working/${s.id}`}
+                      className="inline-link"
+                    >
+                      {s.verdict
+                        ? `You said ${VERDICT_SAID[s.verdict]}`
+                        : "Is it working?"}
+                    </Link>
+                  )}
+                </>
+              }
+            >
+              {s.started_at && (
+                <p className="muted">
+                  In use since {s.started_roughly ? "about " : ""}
+                  {formatShortDay(s.started_at)}.
+                </p>
+              )}
+              <JudgeDetail item={s} />
+              {!s.product && (
+                <select
+                  className="select"
+                  style={{ marginTop: 8 }}
+                  aria-label={`What is ${s.product_name}?`}
+                  value=""
+                  disabled={busy}
+                  onChange={(e) => {
+                    const kind = e.target.value;
+                    if (kind) run(() => setStackItemKind(s.id, kind));
+                  }}
+                >
+                  <KindOptions products={products} />
+                </select>
+              )}
               <button
-                className="linkbtn"
+                type="button"
+                className="btn secondary compact"
+                style={{ marginTop: 10 }}
                 aria-label={`End ${s.product_name}`}
                 onClick={() => run(() => endStackItem(s.id))}
                 disabled={busy}
               >
                 End
               </button>
-            </div>
+            </FoldRow>
           ))}
         </div>
       )}
@@ -140,43 +157,48 @@ export default function StackManager({
 
       {ended.length > 0 && (
         <>
-          <h2>Ended</h2>
-          <div className="card">
-            {ended.map((s) => (
-              <div key={s.id} className="list-item">
-                <div>
-                  <div style={{ fontWeight: 600 }}>{s.product_name}</div>
-                  <div className="muted">ended {s.ended_at}</div>
+          <details className="card fold">
+            <summary>Ended ({ended.length})</summary>
+            <div className="fold-body">
+              {ended.map((s) => (
+                <div key={s.id} className="list-item">
+                  <div>
+                    <div style={{ fontWeight: 600 }}>{s.product_name}</div>
+                    <div className="muted">ended {s.ended_at}</div>
+                  </div>
                 </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          </details>
         </>
       )}
     </>
   );
 }
 
-// Says when, what to look for, and whose number the date is. Never says
-// whether the product worked: that is the user's call.
-function JudgeDate({ item, today }: { item: ListedItem; today: string }) {
+// Says when, and never whether the product worked: that is the user's call.
+function judgeStatus(item: ListedItem, today: string): string {
   const { product } = item;
-  const day = judgeOn(item);
   if (product && !product.is_habit && product.is_prescription) {
-    return <div className="muted">Keep to the schedule your doctor gave you.</div>;
+    return "Keep to the schedule your doctor gave you.";
   }
-  if (!day || product?.is_habit) {
-    return <div className="muted">A quick fix, so there’s nothing to judge.</div>;
-  }
+  const day = judgeOn(item);
+  if (!day) return "A quick fix, so there’s nothing to judge.";
   const early = tooEarlyUntil(item, today);
+  return early
+    ? `Too early to tell until ${formatDay(early)}.`
+    : `You can judge it now, since ${formatShortDay(day)}.`;
+}
+
+// What to look for, and whose number the date is.
+function JudgeDetail({ item }: { item: ListedItem }) {
+  const { product } = item;
+  if (!judgeOn(item) || product?.is_habit) return null;
   return (
-    <div className="muted">
-      {early
-        ? `Too early to tell until ${formatDay(early)}.`
-        : `You can judge it now, since ${formatShortDay(day)}.`}
+    <p className="muted">
       {product
-        ? ` What to look for: ${product.judge_by} The date comes from ${product.judge_basis}.`
-        : " That’s the longest wait, because Mirror doesn’t know what it is. Pick a kind for a closer date."}
-    </div>
+        ? `What to look for: ${product.judge_by} The date comes from ${product.judge_basis}.`
+        : "That’s the longest wait, because Mirror doesn’t know what it is. Pick a kind for a closer date."}
+    </p>
   );
 }

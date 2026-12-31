@@ -32,6 +32,7 @@ export async function saveShapeScan(input: {
   );
   if (error) return { ok: false, error: error.message };
   // Every You card that uses the face shape.
+  revalidatePath("/look");
   revalidatePath("/you", "layout");
   return { ok: true };
 }

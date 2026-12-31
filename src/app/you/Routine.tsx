@@ -7,6 +7,7 @@ import {
   HELP_LABEL,
   covering,
   helpFor,
+  isStyling,
   routineFor,
   treatmentInUse,
   type Habit,
@@ -21,6 +22,7 @@ import {
 import type { UpcomingEvent } from "@/lib/goal-load";
 import AddProduct from "./AddProduct";
 import AddHabit from "./AddHabit";
+import FoldRow from "./FoldRow";
 
 export default function Routine({
   area,
@@ -31,10 +33,12 @@ export default function Routine({
   kinds,
   active,
   shelf,
+  cutToStyle,
   event,
   today,
   settings,
   onHelp,
+  onExtra,
 }: {
   area: RoutineArea;
   types: TypeOption[];
@@ -45,10 +49,12 @@ export default function Routine({
   active: RoutineItem[];
   // Owned but not started.
   shelf: RoutineItem[];
+  cutToStyle: string | null;
   event: UpcomingEvent | null;
   today: string;
   settings: RoutineSettings;
   onHelp: (next: HelpsWith | null) => void;
+  onExtra: () => void;
 }) {
   const id = useId();
   // Choosing another type here only changes what is shown. The reading form
@@ -61,8 +67,28 @@ export default function Routine({
     active.flatMap((i) => (i.product ? [i.product.category] : [])),
   );
   const routine = type
-    ? routineFor(steps, area, type, isSensitive, settings, inUseKinds)
+    ? routineFor(
+        steps,
+        area,
+        type,
+        isSensitive,
+        settings,
+        inUseKinds,
+        !!cutToStyle,
+      )
     : null;
+  // Styling only shows on Extra, so on a lower setting the card says where it is.
+  const styling =
+    area === "hair" && type
+      ? routineFor(
+          steps,
+          area,
+          type,
+          isSensitive,
+          { ...settings, effort: "extra" },
+          inUseKinds,
+        ).shown.filter((s) => !routine?.shown.includes(s))
+      : [];
   const products = kinds.filter((k): k is Product => !k.is_habit);
   const help =
     area === "skin" && type && settings.effort !== "simple"
@@ -151,13 +177,17 @@ export default function Routine({
           !!kind && !!event && tooCloseToStart(kind, today, event.on);
         const other = treatmentInUse(steps, kind ?? null, active);
         return (
-          <div key={s.id} className="routine-step">
-            <div className="routine-head">
-              <h3>
+          <FoldRow
+            key={s.id}
+            title={
+              <>
                 {s.title}
                 {s.is_optional && <span className="muted"> · optional</span>}
-              </h3>
-              {inUse ? (
+              </>
+            }
+            opened={adding === s.id}
+            action={
+              inUse ? (
                 <span className="muted">In use</span>
               ) : kind?.is_habit && s.schedule ? (
                 <AddHabit habit={kind} schedule={s.schedule} />
@@ -174,25 +204,33 @@ export default function Routine({
                     Add
                   </button>
                 )
-              )}
-            </div>
+              )
+            }
+            note={
+              <>
+                {cutToStyle && isStyling(s) && (
+                  <p className="muted">For your haircut: {cutToStyle}.</p>
+                )}
+                {covered && (
+                  <p className="muted">You use {covered.product_name}.</p>
+                )}
+                {owned && (
+                  <p className="muted">
+                    You already have {owned.product_name}.{" "}
+                    <Link href="/you/shelf">Start it from what you own</Link>
+                  </p>
+                )}
+                {!inUse && adding !== s.id && (later || other) && (
+                  <p className="hold-note">
+                    {later
+                      ? `Save it for after ${event!.name}.${kind?.is_habit ? "" : " Already using it? Add it with the day you started."}`
+                      : `You already use ${other!.product_name}. Use one treatment at a time.`}
+                  </p>
+                )}
+              </>
+            }
+          >
             <p>{s.body}</p>
-            {covered && (
-              <p className="muted">You use {covered.product_name}.</p>
-            )}
-            {owned && (
-              <p className="muted">
-                You already have {owned.product_name}.{" "}
-                <Link href="/you/shelf">Start it from what you own</Link>
-              </p>
-            )}
-            {!inUse && adding !== s.id && (later || other) && (
-              <p className="hold-note">
-                {later
-                  ? `Save it for after ${event!.name}.${kind?.is_habit ? "" : " Already using it? Add it with the day you started."}`
-                  : `You already use ${other!.product_name}. Use one treatment at a time.`}
-              </p>
-            )}
             {kind && !kind.is_habit && !covered && !owned && (
               <p className="muted">For example: {kind.examples}.</p>
             )}
@@ -213,9 +251,26 @@ export default function Routine({
                 />
               </div>
             )}
-          </div>
+          </FoldRow>
         );
       })}
+
+      {styling.length > 0 && (
+        <div className="routine-step">
+          <p>
+            Styling steps for your hair:{" "}
+            {styling.map((s) => s.title.toLowerCase()).join(", ")}.
+          </p>
+          <button
+            type="button"
+            className="btn secondary compact"
+            onClick={onExtra}
+          >
+            Show styling steps
+          </button>
+          <p className="muted">This switches you to Extra.</p>
+        </div>
+      )}
 
       {routine && routine.advice.length > 0 && (
         <details className="routine-more">

@@ -236,6 +236,12 @@ label {
     max-width: 920px;
     margin-left: max(220px, calc((100vw - 920px) / 2));
   }
+  .dash {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 24px;
+    align-items: start;
+  }
   /* At this width a 3:4 photo would be taller than the screen. */
   .app-shell.wide .compare-slider {
     width: min(100%, calc((100dvh - 120px) * 3 / 4));
@@ -289,6 +295,89 @@ label {
   display: block;
 }
 
+/* You: the dashboard */
+.facts {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin: 12px 0 0;
+}
+.facts dd {
+  margin: 2px 0 0;
+  font-size: 15px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.tiles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.tile {
+  margin: 0;
+  padding: 12px 14px;
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 600;
+}
+.tile .muted {
+  display: block;
+  margin-top: 2px;
+  font-weight: 400;
+}
+.tile-pick {
+  display: block;
+  margin-top: 2px;
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.5;
+}
+/* An odd one out fills its row instead of leaving a hole. */
+.tile:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+.fold-row {
+  padding: 6px 0;
+}
+.fold-row h3 {
+  flex: 1;
+}
+.fold-row h3 button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.fold-row h3 button::before {
+  /* The empty text after the slash keeps it out of the spoken name. */
+  content: "›" / "";
+  width: 10px;
+  color: var(--muted);
+  font-size: 20px;
+  line-height: 1;
+  text-align: center;
+}
+.fold-row h3 button[aria-expanded="true"]::before {
+  transform: rotate(90deg);
+}
+.fold-row > :not(.routine-head) {
+  margin-left: 20px;
+}
+
+/* Close to its title, which is as tall as a tap needs. */
+.fold-row > .routine-head + .muted {
+  margin-top: -8px;
+}
+
 /* You: routines */
 .routine-label {
   color: var(--text);
@@ -335,8 +424,37 @@ label {
   min-width: 0;
   margin: 0 0 14px;
 }
-.effort .tick {
-  padding: 6px 0;
+/* Radio buttons underneath, so arrow keys work and one is always picked. */
+.effort .scale label {
+  position: relative;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  margin: 0;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  font-size: 15px;
+}
+.effort .scale label.on {
+  border-color: var(--accent);
+  background: rgba(74, 137, 255, 0.15);
+  color: var(--text);
+}
+.effort .scale label:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.effort .scale input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
 }
 /* Floated so the title sits inside the card and not on its border. */
 .effort legend {

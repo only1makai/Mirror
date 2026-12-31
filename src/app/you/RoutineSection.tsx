@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 import type { UpcomingEvent } from "@/lib/goal-load";
 import {
   EFFORTS,
@@ -20,15 +20,20 @@ import Routine from "./Routine";
 export default function RoutineSection({
   saved,
   areas,
+  children,
   ...rest
 }: {
   saved: RoutineSettings;
   areas: { area: RoutineArea; types: TypeOption[]; savedType: string | null }[];
+  // The heading and the look picks, above the setting.
+  children: ReactNode;
   isSensitive: boolean;
   steps: RoutineStep[];
   kinds: (Product | Habit)[];
   active: RoutineItem[];
   shelf: RoutineItem[];
+  // The haircut to style, when the one they picked needs it.
+  cutToStyle: string | null;
   event: UpcomingEvent | null;
   today: string;
 }) {
@@ -47,36 +52,41 @@ export default function RoutineSection({
 
   return (
     <>
-      <fieldset className="card effort">
-        <legend className="card-title">How many steps do you want?</legend>
-        {EFFORTS.map((e) => (
-          <label key={e.value} className="tick">
-            <input
-              type="radio"
-              name={`${id}-effort`}
-              checked={settings.effort === e.value}
-              onChange={() => change({ ...settings, effort: e.value })}
-            />
-            <span>
-              {e.label}
-              <span className="muted tick-note">{e.adds}</span>
-            </span>
-          </label>
-        ))}
-        <p className="muted" style={{ margin: "10px 0 0" }}>
-          More steps, never harsher ones. Going back keeps everything you
-          already use.
-        </p>
-        {error && (
-          <div
-            className="banner danger"
-            role="alert"
-            style={{ margin: "12px 0 0" }}
-          >
-            That didn’t save: {error}
+      <div>
+        {children}
+        <fieldset className="card effort">
+          <legend className="card-title">How many steps do you want?</legend>
+          <div className="scale">
+            {EFFORTS.map((e) => (
+              <label key={e.value} className={settings.effort === e.value ? "on" : ""}>
+                <input
+                  type="radio"
+                  name={`${id}-effort`}
+                  checked={settings.effort === e.value}
+                  onChange={() => change({ ...settings, effort: e.value })}
+                />
+                {e.label}
+              </label>
+            ))}
           </div>
-        )}
-      </fieldset>
+          <p style={{ margin: "12px 0 0", fontSize: 15, lineHeight: 1.5 }}>
+            {EFFORTS.find((e) => e.value === settings.effort)?.adds}
+          </p>
+          <p className="muted" style={{ margin: "6px 0 0" }}>
+            More steps, never harsher ones. Going back keeps everything you
+            already use.
+          </p>
+          {error && (
+            <div
+              className="banner danger"
+              role="alert"
+              style={{ margin: "12px 0 0" }}
+            >
+              That didn’t save: {error}
+            </div>
+          )}
+        </fieldset>
+      </div>
 
       {areas.map((a) => (
         <Routine
@@ -85,6 +95,7 @@ export default function RoutineSection({
           {...rest}
           settings={settings}
           onHelp={(helps_with) => change({ ...settings, helps_with })}
+          onExtra={() => change({ ...settings, effort: "extra" })}
         />
       ))}
     </>

@@ -1,7 +1,8 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import type { Verdict } from "@/lib/hair/pick";
-import type { BeardNever, Coverage } from "./beard";
+import type { BeardNever, BeardStyle, Coverage } from "./beard";
+import { inPlay } from "./picks";
 
 export type GlassesProblem = "slides" | "pinches" | "cheeks" | "strong_lenses";
 export type Height = "shorter" | "between" | "taller";
@@ -68,4 +69,20 @@ export async function loadLookProfile() {
     )
     .maybeSingle();
   return { profile: data as LookProfile | null, error };
+}
+
+// The facial hair the user is going with, if any.
+export async function loadBeardPick() {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("beard_trials")
+    .select("started_on, verdict, style:reference_beard_styles(*)")
+    .order("started_on", { ascending: false })
+    .order("created_at", { ascending: false })
+    .limit(1);
+  const trials = (data ?? []) as unknown as (Pick<
+    BeardTrial,
+    "started_on" | "verdict"
+  > & { style: BeardStyle })[];
+  return { style: inPlay(trials)?.style ?? null, error };
 }

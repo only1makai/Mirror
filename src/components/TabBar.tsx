@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-// Four tabs, on the bottom on a phone and down the side on a laptop (the
+// Five tabs, on the bottom on a phone and down the side on a laptop (the
 // switch is CSS only, see .tabbar). `match` lists every route that belongs to
 // a tab, so a page with no tab of its own still shows where you are.
 const TABS = [
@@ -18,6 +18,21 @@ const TABS = [
     label: "Scan",
     match: ["/capture", "/reading", "/spot"],
     icon: "M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M12 9a3 3 0 100 6 3 3 0 000-6z",
+  },
+  {
+    href: "/look",
+    label: "Your look",
+    match: [
+      "/look",
+      "/you/hair",
+      "/you/barber",
+      "/you/beard",
+      "/you/shape",
+      "/you/brows",
+      "/you/glasses",
+      "/you/teeth",
+    ],
+    icon: "M8 7a2.5 2.5 0 10-5 0 2.5 2.5 0 005 0zM8 17a2.5 2.5 0 10-5 0 2.5 2.5 0 005 0zM7.7 8.4L20 17M7.7 15.6L20 7",
   },
   {
     href: "/you",
@@ -35,12 +50,14 @@ const TABS = [
 
 export default function TabBar() {
   const path = usePathname();
+  // Your look's pages live under /you, so the longest match wins.
+  const current = TABS.flatMap((t) => t.match.map((m) => ({ t, m })))
+    .filter(({ m }) => path === m || (m !== "/" && path.startsWith(`${m}/`)))
+    .sort((a, b) => b.m.length - a.m.length)[0]?.t;
   return (
     <nav className="tabbar" aria-label="Main">
       {TABS.map((t) => {
-        const active = t.match.some(
-          (m) => path === m || (m !== "/" && path.startsWith(`${m}/`)),
-        );
+        const active = t === current;
         return (
           <Link
             key={t.href}

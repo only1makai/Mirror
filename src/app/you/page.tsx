@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { loadHair, nameOf } from "@/lib/hair/load";
-import { dayIn } from "@/lib/day";
+import { loadBeardPick } from "@/lib/look/load";
+import { inPlay, needsStyling } from "@/lib/look/picks";
+import { dayIn, formatShortDay } from "@/lib/day";
 import { loadGoal, upcoming } from "@/lib/goal-load";
 import {
   GENTLE_START,
@@ -16,6 +18,7 @@ import {
 } from "@/lib/routine";
 import { lastFullSession } from "@/lib/photo-week";
 import { userTimeZone } from "@/lib/time-zone";
+import FoldRow from "./FoldRow";
 import RoutineSection from "./RoutineSection";
 import StackManager, { type ListedItem } from "./StackManager";
 import TabBar from "@/components/TabBar";
@@ -29,13 +32,6 @@ type LatestReading = {
   skin_type_id: string | null;
   skin_is_sensitive: boolean;
 };
-
-const LOOK_CARDS = [
-  { href: "/you/beard", label: "Facial hair" },
-  { href: "/you/brows", label: "Brows and lashes" },
-  { href: "/you/glasses", label: "Glasses" },
-  { href: "/you/teeth", label: "Teeth (optional)" },
-];
 
 export default async function YouPage() {
   const supabase = await createClient();
@@ -54,6 +50,7 @@ export default async function YouPage() {
     current,
     settings,
     lastScan,
+    beard,
   ] = await Promise.all([
     supabase
       .from("stack_items")
@@ -83,6 +80,7 @@ export default async function YouPage() {
       .select("effort, helps_with")
       .maybeSingle(),
     lastFullSession(),
+    loadBeardPick(),
   ]);
 
   // Saving a scan lands here, and the pick it brings is on Today.
@@ -125,12 +123,22 @@ export default async function YouPage() {
         ]
       : [];
 
+  const worn = inPlay(hair.haircuts);
+  const cut = worn && hair.cuts.find((c) => c.id === worn.haircut_id);
+  const ownsSomething = active.length + shelf.length > 0;
+
   return (
-    <div className="app-shell">
+    <div className="app-shell wide">
       <div className="container">
         <h1>You</h1>
         <LoadError
-          error={stack.error ?? aboutError ?? routineError ?? lastScan.error}
+          error={
+            stack.error ??
+            aboutError ??
+            routineError ??
+            beard.error ??
+            lastScan.error
+          }
         />
 
         {scannedToday && (
@@ -140,71 +148,53 @@ export default async function YouPage() {
           </Link>
         )}
 
-        {!aboutError && (
-          <>
-            <h2>About you</h2>
-            <div className="card">
-              {facts.length > 0 ? (
-                facts.map((f) => (
-                  <div key={f.label} className="list-item">
-                    <span className="muted">{f.label}</span>
-                    <span>{f.value}</span>
-                  </div>
-                ))
-              ) : (
-                <p className="muted" style={{ margin: 0 }}>
-                  Your face shape, hair type and skin type show up here once you
-                  save them after your <Link href="/capture">weekly photos</Link>.
-                </p>
-              )}
-            </div>
-
-            <h2>Your look</h2>
-            <Link href="/you/shape" className="card link-row">
-              {hair.hasShapeScan ? "Scan your face shape again" : "Find your face shape"}
-              <span aria-hidden="true">›</span>
-            </Link>
-            <Link href="/you/hair" className="card link-row">
-              {hair.profile ? "Cuts for your hair" : "Find cuts for your hair"}
-              <span aria-hidden="true">›</span>
-            </Link>
-            {hair.profile && (
-              <Link href="/you/barber" className="card link-row">
-                Barber card
-                <span aria-hidden="true">›</span>
-              </Link>
-            )}
-            {LOOK_CARDS.map((c) => (
-              <Link key={c.href} href={c.href} className="card link-row">
-                {c.label}
-                <span aria-hidden="true">›</span>
-              </Link>
-            ))}
-          </>
-        )}
-
-        {/* Without the product list, every step would offer to add something
-            already in use, so a failed load hides this instead. */}
-        {!aboutError && !stack.error && !routineError && (
-          <>
-            <h2>Your routine</h2>
-            <p className="muted">
-              Change one thing at a time, so you can tell what worked.
-              Sunscreen is the exception: start it any time.
+        {!aboutError &&
+          (facts.length > 0 ? (
+            <dl className="card facts" aria-label="About you">
+              {facts.map((f) => (
+                <div key={f.label}>
+                  <dt className="muted">{f.label}</dt>
+                  <dd>{f.value}</dd>
+                </div>
+              ))}
+            </dl>
+          ) : (
+            <p className="card muted">
+              Your face shape, hair type and skin type show up here once you
+              save them after your <Link href="/capture">weekly photos</Link>.
             </p>
-            <Link href="/you/shelf" className="card link-row">
-              <span>
-                {active.length + shelf.length > 0
-                  ? "Your mornings and nights"
-                  : "Start with what you own"}
-                <span className="muted tick-note">
-                  {active.length + shelf.length > 0
-                    ? "What goes on when, in order, and what’s missing."
-                    : "Add what’s on your shelf before you buy anything."}
-                </span>
-              </span>
-              <span aria-hidden="true">›</span>
-            </Link>
+          ))}
+
+        <div className="dash">
+          <div>
+            {!stack.error && (
+              <StackManager
+                active={active}
+                ended={items.filter((i) => i.ended_at && !i.on_shelf)}
+                products={kinds}
+                event={event}
+                today={today}
+              >
+                <Link href="/you/shelf" className="card link-row">
+                  <span>
+                    {ownsSomething
+                      ? "Your mornings and nights"
+                      : "Start with what you own"}
+                    <span className="muted tick-note">
+                      {ownsSomething
+                        ? "What goes on when, in order, and what’s missing."
+                        : "Add what’s on your shelf before you buy anything."}
+                    </span>
+                  </span>
+                  <span aria-hidden="true">›</span>
+                </Link>
+              </StackManager>
+            )}
+          </div>
+
+          {/* Without the product list, every step would offer to add something
+              already in use, so a failed load hides this instead. */}
+          {!aboutError && !stack.error && !routineError && (
             <RoutineSection
               saved={(settings.data as RoutineSettings | null) ?? GENTLE_START}
               areas={[
@@ -224,21 +214,75 @@ export default async function YouPage() {
               kinds={allKinds}
               active={active}
               shelf={shelf}
+              cutToStyle={cut && needsStyling(cut) ? cut.display_name : null}
               event={event}
               today={today}
-            />
-          </>
-        )}
-
-        {!stack.error && (
-          <StackManager
-            active={active}
-            ended={items.filter((i) => i.ended_at && !i.on_shelf)}
-            products={kinds}
-            event={event}
-            today={today}
-          />
-        )}
+            >
+              <h2>Your routine</h2>
+              <p className="muted">
+                Change one thing at a time, so you can tell what worked.
+                Sunscreen is the exception: start it any time.
+              </p>
+              {!beard.error && !cut && !beard.style && (
+                <Link href="/look" className="card link-row">
+                  <span>
+                    Pick a haircut or facial hair
+                    <span className="muted tick-note">
+                      What you go with on Your look shows up here.
+                    </span>
+                  </span>
+                  <span aria-hidden="true">›</span>
+                </Link>
+              )}
+              {(cut || beard.style) && (
+                <div className="card">
+                  <h3 className="routine-label" style={{ margin: 0 }}>
+                    From Your look
+                  </h3>
+                  {cut && (
+                    <FoldRow
+                      title={cut.display_name}
+                      note={
+                        <p className="muted">Haircut · {cut.upkeep}</p>
+                      }
+                    >
+                      <p className="muted">
+                        Last cut {formatShortDay(worn.cut_on)}.{" "}
+                        {needsStyling(cut)
+                          ? "Its styling steps are under your hair type below."
+                          : "It holds with little or no styling."}
+                      </p>
+                      <Link href="/you/barber">Barber card</Link>
+                    </FoldRow>
+                  )}
+                  {beard.style && (
+                    <FoldRow
+                      title={beard.style.display_name}
+                      note={
+                        <p className="muted">
+                          Facial hair · {beard.style.upkeep}
+                        </p>
+                      }
+                    >
+                      <p>{beard.style.how}</p>
+                      <a
+                        className="muted"
+                        href={beard.style.source_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        {beard.style.basis}
+                      </a>
+                    </FoldRow>
+                  )}
+                  <Link href="/look" className="inline-link">
+                    Change your picks
+                  </Link>
+                </div>
+              )}
+            </RoutineSection>
+          )}
+        </div>
 
         <Link href="/account" className="card link-row">
           Account

@@ -112,7 +112,7 @@ export default function ShapeResult({
                   : { first, second, source: "scan" },
               ),
             );
-            if (ok) router.push("/you");
+            if (ok) router.push("/look");
           }}
         >
           {busy ? "Saving" : `Save ${nameIn(shapes, chosen)}`}
