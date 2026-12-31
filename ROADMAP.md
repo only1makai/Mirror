@@ -155,6 +155,7 @@ These protect what's shipped before anything new gets built on top.
   - Needs migration `0014`.
   - Owner step: the plan's own test, that you and three friends each get the same shape on two different days.
   - Not built: side-profile advice. The exception in Q14 covers face shape only.
+  - The scan and the weekly front photo both ask for hair pushed all the way back (owner, 2026-12-31). An instruction only: nothing checks for it.
 - [x] **3.12 Start from what you own** (step 3 of the owner's revised plan, 2026-12-28)
   - What you own, on the You tab: type a product's name and Mirror guesses what it is, then shows your morning and night in order and says what to rinse off and what to leave on.
   - It points out clashes, each with a one-tap fix: two strong products, a scrub on top of one, a retinoid in the morning, sunscreen at night, or two products doing the same job.

@@ -34,8 +34,19 @@ const CHECKLIST = [
   "Phone at eye level. Step back if you can: at arm’s length your nose looks wider than it is",
   "The same distance every week",
   "Neutral expression",
-  "Post-shower, hair as you usually wear it",
+  "Front photo: hair pushed all the way back, so your face shape shows",
+  "Side photos: hair as you usually wear it",
+  "After a shower",
 ];
+
+// A reading takes face shape from these photos, so the front one needs a clear
+// forehead. The sides keep the usual hair, which the reading also describes.
+// Shown with the camera because the checklist appears only the first time.
+const HAIR: Record<Angle, string> = {
+  front: "Push your hair all the way back",
+  left: "Hair as you usually wear it",
+  right: "Hair as you usually wear it",
+};
 
 // Self-timer: long enough to walk back to the usual spot, then to turn and
 // settle for each profile.
@@ -413,6 +424,10 @@ export default function CaptureStudio({
           </button>
         ))}
       </div>
+
+      <p className="muted" style={{ margin: "0 0 10px", textAlign: "center" }}>
+        {HAIR[angle]}
+      </p>
 
       <div className="camera-stage" ref={stageRef}>
         {/* Stays mounted under a taken photo. Unmounting it dropped the live
