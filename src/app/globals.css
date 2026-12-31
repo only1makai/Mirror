@@ -382,6 +382,15 @@ label {
   font-size: 13px;
 }
 
+/* Spot check */
+.spot-more summary {
+  padding: 12px 0;
+  cursor: pointer;
+}
+.spot-list {
+  padding: 0 16px;
+}
+
 /* Capture */
 .camera-stage {
   position: relative;

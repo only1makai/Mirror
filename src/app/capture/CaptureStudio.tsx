@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import {
@@ -354,6 +355,15 @@ export default function CaptureStudio({
         <button className="btn" onClick={() => setPhase("capturing")}>
           I'm set up — open camera
         </button>
+        {/* Only here: a tap once the camera is open would lose the photos. */}
+        <Link
+          href="/spot"
+          className="card link-row"
+          style={{ marginTop: 14 }}
+        >
+          A pimple showed up? Check one spot
+          <span aria-hidden="true">›</span>
+        </Link>
       </div>
     );
   }

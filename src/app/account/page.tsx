@@ -26,7 +26,7 @@ export default async function AccountPage() {
           <p className="muted" style={{ marginBottom: 14 }}>
             Permanently delete every capture session, photo and face shape scan
             on this account. This does not affect your skin log, product stack,
-            haircuts, goal or your answers on the look cards.
+            haircuts, goal, saved spots or your answers on the look cards.
           </p>
           <ResetFaceHistoryButton />
         </div>

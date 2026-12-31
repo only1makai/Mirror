@@ -15,6 +15,7 @@ import { DAYS_BETWEEN_PHOTOS, lastFullSession } from "@/lib/photo-week";
 import { isDue } from "@/lib/hair/ask";
 import { isTrialDue } from "@/lib/look/ask";
 import { oneThing } from "@/lib/one-thing";
+import { isSpotDue, type Spot } from "@/lib/spot";
 import { tipFor } from "@/lib/tip-cards";
 import { loadCards, loadForOneThing } from "@/lib/tip-cards-load";
 import {
@@ -73,6 +74,7 @@ async function TodayContent() {
     current,
     tips,
     forOneThing,
+    spot,
   ] = await Promise.all([
     supabase
       .from("logs")
@@ -105,6 +107,14 @@ async function TodayContent() {
     loadGoal(),
     loadCards(),
     loadForOneThing(),
+    // The next one to ask about.
+    supabase
+      .from("spot_checks")
+      .select("ask_on, outcome")
+      .is("outcome", null)
+      .order("ask_on")
+      .limit(1)
+      .maybeSingle(),
   ]);
 
   const logs = (week.data ?? []) as Log[];
@@ -169,7 +179,8 @@ async function TodayContent() {
           haircut.error ??
           beard.error ??
           tips.error ??
-          forOneThing.error
+          forOneThing.error ??
+          spot.error
         }
       />
 
@@ -237,6 +248,13 @@ async function TodayContent() {
       {isTrialDue(beard.data, today) && (
         <Link href="/you/beard" className="card link-row">
           How is your facial hair working out?
+          <span aria-hidden="true">›</span>
+        </Link>
+      )}
+
+      {spot.data && isSpotDue(spot.data as Spot, today) && (
+        <Link href="/spot" className="card link-row">
+          How’s that spot doing?
           <span aria-hidden="true">›</span>
         </Link>
       )}

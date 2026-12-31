@@ -168,6 +168,13 @@ These protect what's shipped before anything new gets built on top.
   - It suggests nothing new for skin while another product is being judged, after a rough week, or close to an event.
   - Needs migration `0016`, after `0013`.
   - Still open: the older tips on Your look and in the routines have a source and a basis, but no risk line, verdict or checked date yet.
+- [x] **3.14 Spot check, without AI** (step 5 of the owner's revised plan, 2026-12-28)
+  - For one pimple: a few taps, then what to do tonight, about how long it could last, how to avoid a mark, and what's new on the skin lately. On Scan, and on Today after a "Worse" tap.
+  - Fever, spreading, near the eye or not healing only ever leads to a doctor. Deep or painful always shows the dermatologist first.
+  - It swaps the acne gel for "leave it alone" with sensitive skin or another acne treatment in use, and warns about a first try close to an event.
+  - Asking for a reminder saves the spot. Today asks a week later, once more at four weeks if it's still there, and never again.
+  - Needs migration `0017`, after `0013`.
+  - Not built: the close-up photo and its reading, which need the Claude key and their own small count inside the monthly limit.
 
 ---
 

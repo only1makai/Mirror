@@ -78,6 +78,7 @@ supabase/migrations/          0001_init (core tables, RLS, bucket), 0002_referen
                               0014_face_shape_scans (the shape a user saved after a scan). Owner applies it, after 0013, before that PR is merged.
                               0015_own_products (what someone owns but doesn't use yet, and when and in what order each kind goes on). Owner applies it, after 0012, before that PR is merged.
                               0016_tip_cards (a checked card behind every tip on Today, and what the user did with the weekly pick). Owner applies it, after 0013, before that PR is merged.
+                              0017_spot_check (advice for one pimple, and the spots people asked to be reminded about). Owner applies it, after 0013, before that PR is merged.
 scripts/                      Node scripts: run-migration, verify-*, seed-compare, inventory-0b, wipe-0b,
                               otp-diagnose, gen-icons. Several touch production. See "Never".
                               copy-face-engine runs before dev and build, and only copies files into public/face/.
@@ -89,6 +90,7 @@ src/app/
   goal/                       What you're getting ready for: the plan, change of plans, and the look back after the day
   login/                      Email OTP sign-in
   capture/                    CaptureStudio: three-angle capture, ghost overlay, upload, lighting check
+  spot/                       Spot check: a few questions about one pimple, what to do tonight, one follow-up (rules in src/lib/spot.ts)
   compare/                    Side-by-side, slider, timeline scrub, PNG export
   you/                        You: about you, Your look links, care routines, product stack
   you/shelf/                  What you own: morning and night order, clashes, the one missing basic (rules in src/lib/owned.ts)
@@ -114,6 +116,7 @@ src/lib/
   tip-cards.ts, tip-cards-load.ts  Tip cards: verdict labels, the tip of the day, and loading them
   one-thing.ts                The one change to suggest after a scan (the rules, no model, never the photos)
   routine.ts                  Care routines, which steps each setting shows, and "too early to tell" dates
+  spot.ts                     Spot check: which advice fits the answers, and when to ask again (the rules, no model, no photo)
   photos.ts, types.ts, otp.ts
 ```
 
@@ -128,6 +131,7 @@ src/lib/
 - `reference_*` tables are world-readable (`for select using (true)`) and are the controlled vocabularies. Classification columns are real foreign keys into them.
 - Care advice lives in `reference_routine_steps` and `reference_products`, never in components. Every row needs a `basis` (whose advice it is) and a source link that says the same thing. Leave out anything a doctor should decide.
 - Tips on Today and on All tips are rows in `reference_tip_cards`, and the database refuses one without evidence, a risk line, a source and the day it was checked. Change `checked_on` only after reading the page again, twice a year.
+- Spot check advice is rows in `reference_spot_advice`, each with its evidence, risk, source and the day it was checked. Change `checked_on` only after reading the page again.
 - Header comment on every migration explaining what and why.
 
 **Supabase calls**
@@ -175,6 +179,7 @@ src/lib/
 | Use what they own before suggesting they buy | Mirror names one missing basic, never a shopping list, and says a product clashes or can wait, never that it is good or bad. A prescription is never the one to move, stop or delay (`0015_own_products`). |
 | One thing after each scan, picked by fixed rules | It names an action, never a flaw, and comes from the user’s list, setting and dates, never the photos. A product is only suggested when adding it wouldn’t trigger one of Mirror’s own warnings. A card is offered once (`0016_tip_cards`). |
 | A verdict is about the advice, never the person | Works, Small evidence, Quick fix, Skip or Doctor first. A model may explain a card, never write one or change its verdict. |
+| Spot check never names a condition, and warning signs only lead to a doctor | The user says it's a pimple. Deep or painful always shows the dermatologist first; fever, spreading, near the eye or not healing shows no home tips, and the database refuses one (`0017_spot_check`). It gives a time range, never a date or a picture of it healing, and asks about a spot at most twice, weeks apart. |
 | Haircut picks are fixed rules over `reference_haircuts` and `reference_haircut_advice` | The owner edits the rows; no model is involved, so the same answers give the same picks. Hair rules cuts out, a cut the user kept goes first, face shape only reorders. Never rank, tier or score a cut. |
 | The face shape scan runs on the user's device | No photo or measurement leaves the phone, so it needs no key, costs nothing and stores only the shape the user saved (`0014_face_shape_scans`). Its cut-offs come from 242 hand-marked photos, not textbook ratios, which real faces almost never reach. |
 | The user's latest word on their face shape wins | A hair card tap, a saved scan or a shape picked by hand on a reading; whichever is newest (`src/lib/hair/face-shape.ts`). A shape Claude only suggested never replaces one. |

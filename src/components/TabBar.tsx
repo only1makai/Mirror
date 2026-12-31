@@ -16,7 +16,7 @@ const TABS = [
   {
     href: "/capture",
     label: "Scan",
-    match: ["/capture", "/reading"],
+    match: ["/capture", "/reading", "/spot"],
     icon: "M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M12 9a3 3 0 100 6 3 3 0 000-6z",
   },
   {
