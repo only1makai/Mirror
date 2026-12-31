@@ -12,6 +12,7 @@ import {
   type PlanStep,
 } from "@/lib/goal";
 import { loadGoal } from "@/lib/goal-load";
+import { loadPair } from "@/lib/working-load";
 import {
   WITH_PRODUCT,
   judgeOn,
@@ -22,6 +23,7 @@ import {
 import { userTimeZone } from "@/lib/time-zone";
 import { type StackItem } from "@/lib/types";
 import LoadError from "@/components/LoadError";
+import PhotoPair from "@/components/PhotoPair";
 import TabBar from "@/components/TabBar";
 import ChangeGoal from "./ChangeGoal";
 import GoalForm from "./GoalForm";
@@ -80,7 +82,13 @@ async function GoalContent() {
 
   if (hasDate(goal) && goal.target_on < today) {
     return (
-      <Finished goal={goal} items={items} keptCut={keptCut} today={today} />
+      <Finished
+        goal={goal}
+        items={items}
+        keptCut={keptCut}
+        today={today}
+        zone={zone}
+      />
     );
   }
 
@@ -189,14 +197,16 @@ async function Finished({
   items,
   keptCut,
   today,
+  zone,
 }: {
   goal: DatedGoal;
   items: RoutineItem[];
   keptCut: string | null;
   today: string;
+  zone: string;
 }) {
   const supabase = await createClient();
-  const [days, steps] = await Promise.all([
+  const [days, steps, photos] = await Promise.all([
     supabase
       .from("logs")
       .select("id", { count: "exact", head: true })
@@ -208,6 +218,7 @@ async function Finished({
       .eq("taken", true)
       .gte("logs.date", goal.started_on)
       .lte("logs.date", goal.target_on),
+    loadPair(goal.started_on, goal.target_on, zone),
   ]);
   const error = days.error ?? steps.error;
   const judged = items.filter(
@@ -246,10 +257,20 @@ async function Finished({
         )}
       </div>
 
-      <Link href="/compare" className="card link-row">
-        See your photos side by side
-        <span aria-hidden="true">›</span>
-      </Link>
+      {photos.pair ? (
+        <div className="card">
+          <h2 className="card-title">Before and after</h2>
+          <PhotoPair pair={photos.pair} />
+        </div>
+      ) : (
+        <>
+          <LoadError error={photos.error} />
+          <Link href="/compare" className="card link-row">
+            See your photos side by side
+            <span aria-hidden="true">›</span>
+          </Link>
+        </>
+      )}
 
       <h2>What’s next?</h2>
       <NextGoal today={today} />

@@ -1,3 +1,5 @@
+import type { ProductVerdict } from "@/lib/working";
+
 export const ANGLES = ["front", "left", "right"] as const;
 export type Angle = (typeof ANGLES)[number];
 
@@ -32,6 +34,7 @@ export type Photo = {
 
 // logs.skin_change's CHECK constraint (0004_skin_change.sql). The user's own
 // words about their own skin. Not a scale: never number, average or rank them.
+// Counting the days each one was tapped is fine.
 export const SKIN_CHANGES = ["better", "same", "worse"] as const;
 export type SkinChange = (typeof SKIN_CHANGES)[number];
 
@@ -71,6 +74,9 @@ export type StackItem = {
   on_shelf: boolean;
   // started_at was worked out from an answer like "1 to 3 months".
   started_roughly: boolean;
+  // The user's answer to "Is this working?" (0018), and the day they gave it.
+  verdict: ProductVerdict | null;
+  verdict_on: string | null;
   created_at: string;
 };
 

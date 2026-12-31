@@ -79,6 +79,7 @@ supabase/migrations/          0001_init (core tables, RLS, bucket), 0002_referen
                               0015_own_products (what someone owns but doesn't use yet, and when and in what order each kind goes on). Owner applies it, after 0012, before that PR is merged.
                               0016_tip_cards (a checked card behind every tip on Today, and what the user did with the weekly pick). Owner applies it, after 0013, before that PR is merged.
                               0017_spot_check (advice for one pimple, and the spots people asked to be reminded about). Owner applies it, after 0013, before that PR is merged.
+                              0018_product_verdicts (the answer to "Is this working?"). Owner applies it, after 0007, before that PR is merged.
 scripts/                      Node scripts: run-migration, verify-*, seed-compare, inventory-0b, wipe-0b,
                               otp-diagnose, gen-icons. Several touch production. See "Never".
                               copy-face-engine runs before dev and build, and only copies files into public/face/.
@@ -92,6 +93,7 @@ src/app/
   capture/                    CaptureStudio: three-angle capture, ghost overlay, upload, lighting check
   spot/                       Spot check: a few questions about one pimple, what to do tonight, one follow-up (rules in src/lib/spot.ts)
   compare/                    Side-by-side, slider, timeline scrub, PNG export
+  compare/working/            "Is this working?": photos from before a product and now, and the user's answer
   you/                        You: about you, Your look links, care routines, product stack
   you/shelf/                  What you own: morning and night order, clashes, the one missing basic (rules in src/lib/owned.ts)
   you/hair/, you/barber/      Hair card (three cuts, past cuts, keep/change/not again) and barber card
@@ -117,6 +119,7 @@ src/lib/
   one-thing.ts                The one change to suggest after a scan (the rules, no model, never the photos)
   routine.ts                  Care routines, which steps each setting shows, and "too early to tell" dates
   spot.ts                     Spot check: which advice fits the answers, and when to ask again (the rules, no model, no photo)
+  working.ts, working-load.ts "Is this working?" (the rules), and the photos and check-ins it reads
   photos.ts, types.ts, otp.ts
 ```
 
@@ -191,6 +194,7 @@ src/lib/
 | Delete means delete, Storage objects first, then rows | Reset face history removes photos before session rows, so a failure leaves orphaned metadata rather than photos the user believes are gone. |
 | Skin "sensitive" is a per-reading flag, not a fifth skin type | Sensitivity co-occurs with any base type. |
 | Correlate shows observations, not causal claims, and is gated on data volume | n=1, uncontrolled, confounded. |
+| Mirror lines up before and now, and the user says if a product works | A photo pair or a count of taps can't show what caused a change, so the page never gives a verdict, a percentage or a trend. Taps show only with four weeks on both sides (`0018_product_verdicts`). |
 | Mirror Toy never grows a number | Stated in the PRD as the feature request to reject. |
 | PWA, no native app | Ships faster; `getUserMedia` is enough. |
 

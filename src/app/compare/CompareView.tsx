@@ -19,7 +19,20 @@ function fmt(iso: string): string {
   });
 }
 
-export default function CompareView({ sessions }: { sessions: SessionView[] }) {
+// Which sessions to open on, by id. One that isn't there is ignored.
+export default function CompareView({
+  sessions,
+  first,
+  second,
+}: {
+  sessions: SessionView[];
+  first?: string;
+  second?: string;
+}) {
+  const indexOf = (id: string | undefined, otherwise: number) => {
+    const i = sessions.findIndex((s) => s.id === id);
+    return i === -1 ? otherwise : i;
+  };
   const [angle, setAngle] = useState<Angle>("front");
 
   // Sessions that actually have the chosen angle.
@@ -28,8 +41,10 @@ export default function CompareView({ sessions }: { sessions: SessionView[] }) {
     [sessions, angle],
   );
 
-  const [aIdx, setAIdx] = useState(0);
-  const [bIdx, setBIdx] = useState(Math.max(0, sessions.length - 1));
+  const [aIdx, setAIdx] = useState(() => indexOf(first, 0));
+  const [bIdx, setBIdx] = useState(() =>
+    indexOf(second, Math.max(0, sessions.length - 1)),
+  );
   const [mode, setMode] = useState<"side" | "slider">("slider");
   const [split, setSplit] = useState(50);
   const [exporting, setExporting] = useState(false);
@@ -151,6 +166,11 @@ export default function CompareView({ sessions }: { sessions: SessionView[] }) {
           {sessions.length} {sessions.length === 1 ? "session" : "sessions"}
         </span>
       </div>
+
+      <Link href="/compare/working" className="card link-row">
+        Is a product working?
+        <span aria-hidden="true">›</span>
+      </Link>
 
       {sessions.length === 1 && (
         <p className="muted">

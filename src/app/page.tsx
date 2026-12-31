@@ -18,14 +18,11 @@ import { oneThing } from "@/lib/one-thing";
 import { isSpotDue, type Spot } from "@/lib/spot";
 import { tipFor } from "@/lib/tip-cards";
 import { loadCards, loadForOneThing } from "@/lib/tip-cards-load";
-import {
-  WITH_PRODUCT,
-  tooEarlyUntil,
-  withStartDay,
-  type RoutineItem,
-} from "@/lib/routine";
+import { askAbout } from "@/lib/working";
+import { TRACKED_COLUMNS, asTracked } from "@/lib/working-load";
+import { tooEarlyUntil } from "@/lib/routine";
 import { inOrder } from "@/lib/owned";
-import { type Log, type StackItem } from "@/lib/types";
+import { type Log } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
@@ -83,9 +80,7 @@ async function TodayContent() {
       .lte("date", today),
     supabase
       .from("stack_items")
-      .select(
-        `id, product_name, schedule, started_at, created_at, ${WITH_PRODUCT}`,
-      )
+      .select(TRACKED_COLUMNS)
       .is("ended_at", null)
       .eq("on_shelf", false)
       .order("created_at", { ascending: true }),
@@ -130,11 +125,8 @@ async function TodayContent() {
   // A check-in drawn from a failed load would look unticked, and the next tap
   // would save it that way. Show the error on its own instead.
   const checkInError = week.error ?? stack.error ?? ticks.error;
-  const items = withStartDay(
-    (stack.data ?? []) as unknown as (Omit<RoutineItem, "counted_from"> &
-      Pick<StackItem, "started_at" | "created_at">)[],
-    zone,
-  );
+  const items = asTracked(stack.data, zone);
+  const toJudge = askAbout(items, today);
 
   const scan = lastSession.session;
   const scannedOn = scan && dayIn(zone, new Date(scan.captured_at));
@@ -234,6 +226,18 @@ async function TodayContent() {
       {!current.error && current.asked && !current.goal && (
         <Link href="/goal" className="card link-row">
           Pick something to get ready for
+          <span aria-hidden="true">›</span>
+        </Link>
+      )}
+
+      {toJudge && (
+        <Link href={`/compare/working/${toJudge.id}`} className="card link-row">
+          <span>
+            Is {toJudge.product_name} working?
+            <span className="muted tick-note">
+              See your photos from before and now.
+            </span>
+          </span>
           <span aria-hidden="true">›</span>
         </Link>
       )}
