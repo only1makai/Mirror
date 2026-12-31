@@ -4,8 +4,9 @@ import { useState } from "react";
 import Link from "next/link";
 import type { Pick, Thickness } from "@/lib/hair/pick";
 import type { Option } from "@/lib/hair/load";
+import CutDrawing from "@/components/CutDrawing";
 import Choices from "./Choices";
-import { THICKNESS_OPTIONS } from "./options";
+import { HAIR_INFO, THICKNESS_OPTIONS } from "./options";
 import {
   addHaircut,
   setFaceShape,
@@ -54,6 +55,7 @@ export default function PickCard({
   return (
     <div className="card">
       <h3 className="card-title">{cut.display_name}</h3>
+      <CutDrawing id={cut.id} name={cut.display_name} />
       <p style={{ margin: "0 0 8px", fontSize: 15, lineHeight: 1.5 }}>
         {pick.reason}
       </p>
@@ -80,6 +82,7 @@ export default function PickCard({
       {fixing && about === "thickness" && (
         <Choices
           label="How thick is it?"
+          info={HAIR_INFO.thickness}
           options={THICKNESS_OPTIONS}
           on={[thickness]}
           disabled={busy}
@@ -89,6 +92,7 @@ export default function PickCard({
       {fixing && about === "hair_type" && (
         <Choices
           label="Your hair type"
+          info={HAIR_INFO.hairType}
           options={toChoices(hairTypes)}
           on={[hairType]}
           disabled={busy}

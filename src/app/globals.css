@@ -136,6 +136,51 @@ label {
   margin-bottom: 14px;
 }
 
+/* A question with a button that explains it. The button's tap area is bigger
+   than the circle, and pulled in so the row stays as short as a plain label. */
+.label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.label-row label {
+  margin-bottom: 0;
+}
+.info-btn {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  margin: -10px -11px -10px 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.info-btn span {
+  display: block;
+  width: 22px;
+  margin: 0 auto;
+  border: 1px solid var(--muted);
+  border-radius: 50%;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 20px;
+  text-align: center;
+}
+.info-text {
+  margin-bottom: 10px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.info-text p {
+  margin: 0 0 6px;
+}
+.info-text a {
+  text-decoration: underline;
+}
+
 .row {
   display: flex;
   gap: 10px;
@@ -818,4 +863,54 @@ label {
   color: var(--muted);
   font-size: 12px;
   cursor: pointer;
+}
+
+/* Drawings of a haircut, front and side */
+.cut-drawing {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+  margin: 0 0 12px;
+  padding: 10px 0 0;
+  border-radius: 10px;
+  background: var(--surface-2);
+}
+.cut-drawing svg {
+  width: 120px;
+  max-width: 42%;
+  height: auto;
+}
+.cut-skin {
+  fill: #cfd3dc;
+  stroke: #6d7484;
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+}
+.cut-line {
+  fill: none;
+  stroke: #6d7484;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.cut-hair {
+  fill: #3b4152;
+}
+/* One flat colour, so the overlap of top and sides doesn't show. */
+.cut-hair.short {
+  fill: #8c92a1;
+}
+.cut-hair.edged {
+  stroke: #6d7484;
+  stroke-width: 0.8;
+  stroke-linejoin: round;
+}
+.cut-stop {
+  stop-color: #3b4152;
+}
+.cut-strand {
+  fill: none;
+  stroke: #8d94a5;
+  stroke-width: 1;
+  stroke-linecap: round;
 }

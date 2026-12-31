@@ -1,5 +1,6 @@
 import Link from "next/link";
 import TabBar from "@/components/TabBar";
+import CutDrawing from "@/components/CutDrawing";
 import LoadError from "@/components/LoadError";
 import { createClient } from "@/lib/supabase/server";
 import { signPhotos } from "@/lib/photos";
@@ -125,6 +126,7 @@ async function BarberContent({ cutId }: { cutId: string | undefined }) {
       <LoadError error={recent.error ?? older?.error ?? null} />
 
       <h2 className="card-title">{cut.display_name}</h2>
+      <CutDrawing id={cut.id} name={cut.display_name} />
       {shown && photos && (
         <>
           <div className="barber-photos" style={{ marginBottom: 4 }}>

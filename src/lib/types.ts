@@ -91,6 +91,8 @@ export const SCHEDULE_LABEL: Record<Schedule, string> = {
   wash: "Wash days",
 };
 
+import type { Thickness } from "@/lib/hair/pick";
+
 export const PHOTO_BUCKET = "photos";
 export const SIGNED_URL_TTL = 60 * 5; // 5 minutes — short-lived per privacy spec.
 
@@ -158,6 +160,7 @@ export type ReadingSuggestion = {
   skin_is_sensitive: boolean;
   skin_quality_flag: string | null;
   hair_type_id: string | null;
+  hair_thickness: Thickness | null;
   hair_quality_flag: string | null;
   dimorphism_summary: string | null;
   dimorphism_findings: {

@@ -37,6 +37,7 @@ test("a field that can be empty is anyOf a value or null, never a null in the en
     ["face_shape_secondary_id", ["oval", "round"]],
     ["skin_type_id", ["dry", "oily"]],
     ["hair_type_id", ["straight", "curly"]],
+    ["hair_thickness", ["fine", "medium", "thick"]],
   ]) {
     assert.deepEqual(schema.properties[field].anyOf, [
       { type: "string", enum: ids },
@@ -122,5 +123,14 @@ test("an empty or broken answer gives an empty form, not a crash", () => {
     const s = validateSuggestion(raw, vocab);
     assert.equal(s.face_shape_primary_id, null);
     assert.deepEqual(s.condition_findings, []);
+  }
+});
+
+test("hair thickness is one of three words, or nothing", () => {
+  const thickness = (hair_thickness) =>
+    validateSuggestion({ hair_thickness }, vocab).hair_thickness;
+  assert.equal(thickness("thick"), "thick");
+  for (const v of ["very thick", 3, null, undefined]) {
+    assert.equal(thickness(v), null);
   }
 });

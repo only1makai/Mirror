@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { loadVocabularies } from "@/lib/vision/reference";
+import { THICKNESSES, type Thickness } from "@/lib/hair/pick";
 import {
   DIMORPHISM_CLASSIFICATIONS,
   JAW_ANGLES,
@@ -26,6 +27,7 @@ export type ReadingInput = {
   skin_is_sensitive: boolean;
   skin_quality_flag: string | null;
   hair_type_id: string | null;
+  hair_thickness: Thickness | null;
   hair_quality_flag: string | null;
   dimorphism_summary: string | null;
   dimorphism_findings: { trait_id: string; classification: string }[];
@@ -137,6 +139,10 @@ export async function saveReading(
       hair_type_id:
         input.hair_type_id && hairIds.has(input.hair_type_id)
           ? input.hair_type_id
+          : null,
+      hair_thickness:
+        input.hair_thickness && THICKNESSES.includes(input.hair_thickness)
+          ? input.hair_thickness
           : null,
       hair_quality_flag: clean(input.hair_quality_flag, 300),
       // Teeth stays null: reading it needs a fourth "smile" angle that the
