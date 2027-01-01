@@ -39,7 +39,7 @@ async function Tips() {
             )}
             <div className="card">
               {mine.map((c) => (
-                <div key={c.id} className="routine-step">
+                <div key={c.id} id={c.id} className="routine-step">
                   <h3>{c.title}</h3>
                   <TipDetails card={c} />
                 </div>

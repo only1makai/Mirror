@@ -168,6 +168,7 @@ These protect what's shipped before anything new gets built on top.
   - It suggests nothing new for skin while another product is being judged, after a rough week, or close to an event.
   - Needs migration `0016`, after `0013`.
   - Still open: the older tips on Your look and in the routines have a source and a basis, but no risk line, verdict or checked date yet.
+  - Seven more cards (owner request, 2026-12-31): a puffy face in the morning, swelling that stays, photos at the same time of day, mewing, debloat powders, tricks for hollow cheeks, and tretinoin. The photo one also shows with the camera, and the puffy face one in the last week of a plan. Needs migration `0022`, after `0019`.
 - [x] **3.14 Spot check, without AI** (step 5 of the owner's revised plan, 2026-12-28)
   - For one pimple: a few taps, then what to do tonight, about how long it could last, how to avoid a mark, and what's new on the skin lately. On Scan, and on Today after a "Worse" tap.
   - Fever, spreading, near the eye or not healing only ever leads to a doctor. Deep or painful always shows the dermatologist first.

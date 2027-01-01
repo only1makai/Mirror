@@ -130,6 +130,10 @@ const AAD_ACNE = {
   basis: "Dermatologist advice (AAD)",
   source: "https://www.aad.org/public/diseases/acne/diy/wont-clear",
 };
+const FACIAL_SWELLING = {
+  basis: "Doctor advice (Cleveland Clinic)",
+  source: "https://my.clevelandclinic.org/health/symptoms/facial-swelling",
+};
 const NO_NEW_PRODUCTS = {
   basis: "Skincare professionals’ advice",
   source:
@@ -229,6 +233,11 @@ export function planFor(
         {
           text: "No new products at all. Stick to your usual steps.",
           ...NO_NEW_PRODUCTS,
+        },
+        {
+          text: "If your face is puffy in the morning, some of that is normal and fades in a few hours. A cold cloth can help.",
+          href: "/tips#face_puffy",
+          ...FACIAL_SWELLING,
         },
       ],
     },

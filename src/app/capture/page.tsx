@@ -1,14 +1,17 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { signPhotos } from "@/lib/photos";
 import { isTester } from "@/lib/tester";
 import { formatDay } from "@/lib/day";
 import { canRetake, lastFullSession, photosReopenOn } from "@/lib/photo-week";
+import { loadPhotoTip } from "@/lib/tip-cards-load";
 import { userTimeZone } from "@/lib/time-zone";
 import CaptureStudio from "./CaptureStudio";
 import RetakePhotos from "./RetakePhotos";
 import TabBar from "@/components/TabBar";
 import LoadError from "@/components/LoadError";
+import TipDetails from "@/components/TipDetails";
 
 export const dynamic = "force-dynamic";
 
@@ -76,6 +79,20 @@ async function PhotosDone({
   );
 }
 
+// Loads on its own, so the camera never waits for it.
+async function PhotoTip() {
+  const tip = await loadPhotoTip();
+  if (!tip) return null;
+  return (
+    <details className="card photo-tip">
+      <summary>{tip.title}</summary>
+      <div className="routine-step">
+        <TipDetails card={tip} />
+      </div>
+    </details>
+  );
+}
+
 export default async function CapturePage({
   searchParams,
 }: {
@@ -110,6 +127,11 @@ export default async function CapturePage({
         ghosts={last ? await signPhotos(last.photos) : {}}
         prevLighting={last?.lighting_score ?? null}
         hasPrevSession={!!last}
+        timeTip={
+          <Suspense>
+            <PhotoTip />
+          </Suspense>
+        }
       />
       <TabBar />
     </div>

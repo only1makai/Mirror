@@ -47,6 +47,7 @@ export const TOPICS = [
   { value: "skin", label: "Skin" },
   { value: "hair", label: "Hair" },
   { value: "eyes", label: "Under your eyes" },
+  { value: "face", label: "Puffy face" },
   { value: "habits", label: "Habits" },
   { value: "popular", label: "Popular online" },
 ] as const;
@@ -64,6 +65,7 @@ export type TipCard = {
   basis: string;
   source_url: string;
   evidence_url: string | null;
+  third_url: string | null;
   checked_on: string;
   is_daily: boolean;
   offer_when:
