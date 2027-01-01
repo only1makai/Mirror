@@ -45,6 +45,13 @@ test("every step names whose advice it is", () => {
   }
 });
 
+test("the puffy face step is only in the last week", () => {
+  const where = planFor(inDays(200), TODAY)
+    .filter((s) => s.steps.some((x) => x.text.includes("puffy")))
+    .map((s) => s.id);
+  assert.deepEqual(where, ["last_week"]);
+});
+
 test("a kept haircut is named in the last weeks", () => {
   const last = planFor(inDays(20), TODAY, "Crew cut");
   assert.ok(last.every((s) => s.steps.some((x) => x.text.includes("Crew cut"))));

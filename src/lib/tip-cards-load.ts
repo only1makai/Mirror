@@ -13,11 +13,7 @@ async function cards(teeth: boolean) {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("reference_tip_cards")
-    .select(
-      "id, topic, verdict, title, tip, claim, evidence, timing, risk, basis, " +
-        "source_url, evidence_url, checked_on, is_daily, offer_when, " +
-        `week_order, covered_by, product:reference_products(${PRODUCT_COLUMNS})`,
-    )
+    .select(`*, product:reference_products(${PRODUCT_COLUMNS})`)
     .eq("is_offered", true)
     .filter("topic", teeth ? "eq" : "neq", "teeth")
     .order("card_order")
@@ -28,6 +24,20 @@ async function cards(teeth: boolean) {
 // Everything except teeth, which nobody sees without asking for it.
 export const loadCards = () => cards(false);
 export const loadTeethCards = () => cards(true);
+
+// The one shown with the camera.
+export async function loadPhotoTip() {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("reference_tip_cards")
+    .select("*")
+    .eq("id", "photo_time")
+    .eq("is_offered", true)
+    .maybeSingle();
+  // Taking photos doesn't depend on it, so a failed load only leaves it out.
+  if (error) console.error("photo tip load failed", error);
+  return data as TipCard | null;
+}
 
 // What the weekly pick needs beyond what Today already loads.
 export async function loadForOneThing() {

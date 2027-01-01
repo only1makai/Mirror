@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -63,10 +63,13 @@ export default function CaptureStudio({
   ghosts,
   prevLighting,
   hasPrevSession,
+  timeTip,
 }: {
   ghosts: Partial<Record<Angle, string>>;
   prevLighting: number | null;
   hasPrevSession: boolean;
+  // Why the time of day matters, next to the lighting warning.
+  timeTip: ReactNode;
 }) {
   const router = useRouter();
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -352,6 +355,7 @@ export default function CaptureStudio({
             ))}
           </ul>
         </div>
+        {timeTip}
         <button className="btn" onClick={() => setPhase("capturing")}>
           I'm set up — open camera
         </button>
@@ -383,6 +387,7 @@ export default function CaptureStudio({
           cleaner comparison.
         </div>
       )}
+      {timeTip}
       {camError && (
         <div className="banner danger">
           {camError}

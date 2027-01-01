@@ -33,6 +33,7 @@ export default function TipDetails({ card }: { card: TipCard }) {
           {card.evidence_url && (
             <> {link(card.evidence_url, "Second source")}</>
           )}
+          {card.third_url && <> {link(card.third_url, "Third source")}</>}
         </p>
         <p className="muted">
           <strong>How long:</strong> {card.timing}

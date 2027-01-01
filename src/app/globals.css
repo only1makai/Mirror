@@ -382,6 +382,19 @@ label {
   font-size: 13px;
 }
 
+.photo-tip {
+  padding: 0 16px;
+  margin-bottom: 12px;
+}
+.photo-tip > summary {
+  padding: 12px 0;
+  font-size: 14px;
+  cursor: pointer;
+}
+.photo-tip .routine-step {
+  padding-top: 0;
+}
+
 /* Spot check */
 .spot-more summary {
   padding: 12px 0;

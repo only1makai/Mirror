@@ -78,6 +78,7 @@ supabase/migrations/          0001_init (core tables, RLS, bucket), 0002_referen
                               0014_face_shape_scans (the shape a user saved after a scan). Owner applies it, after 0013, before that PR is merged.
                               0015_own_products (what someone owns but doesn't use yet, and when and in what order each kind goes on). Owner applies it, after 0012, before that PR is merged.
                               0016_tip_cards (a checked card behind every tip on Today, and what the user did with the weekly pick). Owner applies it, after 0013, before that PR is merged.
+                              0022_seven_tips (seven more tip cards, a Puffy face topic, a third source link). Owner applies it, after 0019, before that PR is merged.
                               0017_spot_check (advice for one pimple, and the spots people asked to be reminded about). Owner applies it, after 0013, before that PR is merged.
                               0018_product_verdicts (the answer to "Is this working?"). Owner applies it, after 0007, before that PR is merged.
                               0019_teeth_tips (whitening tips and the user's own switch for them, off by default). Owner applies it, after 0016, before that PR is merged.

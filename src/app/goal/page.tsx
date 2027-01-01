@@ -173,7 +173,15 @@ function Step({ step }: { step: PlanStep }) {
   return (
     <div className="routine-step">
       <p style={{ marginTop: 0 }}>
-        {step.href ? <Link href={step.href}>{step.text}</Link> : step.text}
+        {/* A plain link when it points into a page: the router looks for the
+            spot while the page is still loading, and lands at the top. */}
+        {step.href?.includes("#") ? (
+          <a href={step.href}>{step.text}</a>
+        ) : step.href ? (
+          <Link href={step.href}>{step.text}</Link>
+        ) : (
+          step.text
+        )}
       </p>
       {step.source ? (
         <a
